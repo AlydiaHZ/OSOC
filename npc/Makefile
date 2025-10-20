@@ -53,3 +53,5 @@ clean:
 	@rm -rf $(BUILD_DIR)
 
 .PHONY: sim clean
+
+include ../Makefile
