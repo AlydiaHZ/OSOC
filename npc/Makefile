@@ -1,62 +1,55 @@
-# Set up variables
+TOPNAME = top
+NXDC_FILES = constr/top.nxdc
+INC_PATH ?=
 
-# If $VERILATOR_ROOT isn't in the environment, we assume it is part of a
-# package install, and verilator is in your path. Otherwise find the
-# binary relative to $VERILATOR_ROOT (such as when inside the git sources).
-ifeq ($(VERILATOR_ROOT),)
 VERILATOR = verilator
 VERILATOR_COVERAGE = verilator_coverage
-else
-export VERILATOR_ROOT
-VERILATOR = $(VERILATOR_ROOT)/bin/verilator
-VERILATOR_COVERAGE = $(VERILATOR_ROOT)/bin/verilator_coverage
-endif
 
-BUILD_DIR = build
+VERILATOR_CFLAGS += -MMD
+VERILATOR_CFLAGS += --build
+VERILATOR_CFLAGS += -cc
+VERILATOR_CFLAGS += -Wall
+VERILATOR_CFLAGS += -O3 --x-initial fast
+VERILATOR_CFLAGS += --noassert
+VERILATOR_CFLAGS += --trace-fst
+VERILATOR_CFLAGS += --coverage
 
-# Generate C++ in executable form
-VERILATOR_FLAGS += -cc --exe
-# Optimize
-VERILATOR_FLAGS += -x-assign fast
-# Warn abount lint issues; may not want this on less solid designs
-VERILATOR_FLAGS += -Wall
-# Make waveforms
-VERILATOR_FLAGS += --trace-fst
-# Check SystemVerilog assertions
-VERILATOR_FLAGS += --assert
-# Generate coverage analysis
-VERILATOR_FLAGS += --coverage
-# Generate to
-VERILATOR_FLAGS += -Mdir $(BUILD_DIR)/obj_dir
+BUILD_DIR = ./build
+OBJ_DIR = $(BUILD_DIR)/obj_dir
+BIN = $(BUILD_DIR)/$(TOPNAME)
 
-# Input files for Verilator
-VERILATOR_INPUT = $(abspath ./vsrc/top.v) $(abspath ./csrc/main.cpp)
+default: $(BIN)
 
-sim:
+$(shell mkdir -p $(BUILD_DIR))
+
+# constraint file
+SRC_AUTO_BIND = $(abspath $(BUILD_DIR)/auto_bind.cpp)
+$(SRC_AUTO_BIND): $(NXDC_FILES)
+	python3 $(NVBOARD_HOME)/scripts/auto_pin_bind.py $^ $@
+
+# project source
+VSRCS = $(shell find $(abspath ./vsrc) -name "*.v")
+CSRCS = $(shell find $(abspath ./csrc) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
+CSRCS += $(SRC_AUTO_BIND)
+
+# rules for NVBoard
+include $(NVBOARD_HOME)/scripts/nvboard.mk
+
+INCFLAGS = $(addprefix -I, $(INC_PATH))
+CXXFLAGS += $(INCFLAGS) -DTOP_NAME="\"V$(TOPNAME)\""
+
+$(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
+	@rm -rf $(OBJ_DIR)
+	$(VERILATOR) $(VERILATOR_CFLAGS) \
+		--top-module $(TOPNAME) $^ \
+		$(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
+		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
+
+sim: $(BIN)
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@echo
-	@echo "-- VERILATING --------------"
-	$(VERILATOR) $(VERILATOR_FLAGS) $(VERILATOR_INPUT)
-
-	@echo
-	@echo "-- BUILD -------------------"
-	$(MAKE) -j -C $(BUILD_DIR)/obj_dir -f Vtop.mk
-
-	@echo
-	@echo "-- RUN ---------------------"
-	@rm -rf $(BUILD_DIR)/logs
-	@mkdir -p $(BUILD_DIR)/logs
-	$(BUILD_DIR)/obj_dir/Vtop +trace
-
-	@echo
-	@echo "-- COVERAGE ----------------"
-	@rm -rf $(BUILD_DIR)//logs/annotated
-	$(VERILATOR_COVERAGE) --annotate $(BUILD_DIR)/logs/annotated $(BUILD_DIR)/logs/coverage.dat
-
-	@echo
-	@echo "-- DONE --------------------"
-	@echo "To see waveforms, open vlt_dump.vcd in a waveform viewer"
-	@echo
+	@$^
 
 clean:
-	@cd $(BUILD_DIR) && rm -rf $(BUILD_DIR)/obj_dir logs *.log *.dmp *.vpd coverage.dat core
+	@rm -rf $(BUILD_DIR)
+
+.PHONY: sim clean
