@@ -1,5 +1,5 @@
 TOPNAME = top
-NXDC_FILES = constr/top.nxdc
+NXDC_FILES = constr/$(TOPNAME).nxdc
 INC_PATH ?=
 
 VERILATOR = verilator
@@ -13,7 +13,6 @@ VERILATOR_CFLAGS += -O3 --x-initial fast
 VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += --trace-fst
 VERILATOR_CFLAGS += --coverage
-VERILATOR_CFLAGS += --lint-only
 
 BUILD_DIR = ./build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
@@ -46,12 +45,17 @@ $(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
 		$(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-sim: $(BIN)
-	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@$^
-
 clean:
 	@rm -rf $(BUILD_DIR)
+
+lint:
+	$(VERILATOR) --lint-only -Wall $(VSRCS)
+
+sim: $(BIN)
+	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
+	$(MAKE) lint
+	@$^
+
 
 .PHONY: sim clean
 
