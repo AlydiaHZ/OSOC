@@ -28,7 +28,7 @@ VERILATOR_FLAGS += --coverage
 VERILATOR_FLAGS += -Mdir build
 
 # Input files for Verilator
-VERILATOR_INPUT = ./csrc/top.v ./vsrc/main.cpp
+VERILATOR_INPUT = ./vsrc/top.v ./csrc/main.cpp
 
 all:
 	@echo "Write this Makefile by your self."
