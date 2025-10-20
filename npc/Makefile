@@ -1,5 +1,5 @@
 TOPNAME = top
-NXDC_FILES = constr/top.nxdc
+NXDC_FILES = constr/$(TOPNAME).nxdc
 INC_PATH ?=
 
 VERILATOR = verilator
@@ -51,6 +51,9 @@ sim: $(BIN)
 
 clean:
 	@rm -rf $(BUILD_DIR)
+
+lint:
+	$(VERILATOR) --lint-only -Wall $(VSRCS)
 
 .PHONY: sim clean
 
