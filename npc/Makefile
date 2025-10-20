@@ -13,6 +13,7 @@ VERILATOR_CFLAGS += -O3 --x-initial fast
 VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += --trace-fst
 VERILATOR_CFLAGS += --coverage
+VERILATOR_CFLAGS += --lint-only
 
 BUILD_DIR = ./build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
