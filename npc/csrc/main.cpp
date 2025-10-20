@@ -15,7 +15,7 @@ void handle_sigint(int) {
 
 int main(int argc, char** argv) {
   // Create logs/ directory in case we have traces to put under it
-  Verilated::mkdir("logs");
+  Verilated::mkdir("build/logs");
 
   // Set debug level, 0 is off, 9 is highest presently used
   contextp->debug(0);
@@ -61,8 +61,8 @@ int main(int argc, char** argv) {
 
   // Coverage analysis (calling write only after the test is known to pass)
 #if VM_COVERAGE
-  Verilated::mkdir("logs");
-  contextp->coveragep()->write("logs/coverage.dat");
+  Verilated::mkdir("build/logs");
+  contextp->coveragep()->write("build/logs/coverage.dat");
 #endif
 
   // Return good completion status

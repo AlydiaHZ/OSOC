@@ -24,18 +24,19 @@ VERILATOR_FLAGS += --trace-fst
 VERILATOR_FLAGS += --assert
 # Generate coverage analysis
 VERILATOR_FLAGS += --coverage
+# Generate to
+VERILATOR_FLAGS += -Mdir build
 
 # Input files for Verilator
-VERILATOR_INPUT = ./vsrc/top.v ./csrc/main.cpp
+VERILATOR_INPUT = ./csrc/top.v ./vsrc/main.cpp
 
 all:
 	@echo "Write this Makefile by your self."
 
 sim:
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-
 	@echo
-	@echo "-- VERILATE --------------"
+	@echo "-- VERILATING --------------"
 	$(VERILATOR) $(VERILATOR_FLAGS) $(VERILATOR_INPUT)
 
 	@echo
@@ -62,5 +63,6 @@ sim:
 	@echo "-- DONE --------------------"
 	@echo "To see waveforms, open vlt_dump.vcd in a waveform viewer"
 	@echo
+
 
 include ../Makefile
