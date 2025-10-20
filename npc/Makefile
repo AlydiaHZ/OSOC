@@ -12,6 +12,8 @@ VERILATOR = $(VERILATOR_ROOT)/bin/verilator
 VERILATOR_COVERAGE = $(VERILATOR_ROOT)/bin/verilator_coverage
 endif
 
+
+
 # Generate C++ in executable form
 VERILATOR_FLAGS += -cc --exe
 # Optimize
@@ -46,7 +48,7 @@ sim:
 # 2. Or, run the make rules Verilator does:
 #	$(MAKE) -j -C obj_dir -f Vtop.mk
 # 3. Or, call a submakefile where we can override the rules ourselves:
-	$(MAKE) -j -C obj_dir -f Vtop.mk
+	$(MAKE) -j -C build/obj_dir -f Vtop.mk
 
 	@echo
 	@echo "-- RUN ---------------------"
