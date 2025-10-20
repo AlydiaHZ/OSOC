@@ -25,7 +25,7 @@ VERILATOR_FLAGS += --assert
 # Generate coverage analysis
 VERILATOR_FLAGS += --coverage
 # Generate to
-VERILATOR_FLAGS += -Mdir build
+VERILATOR_FLAGS += -Mdir build/obj_dir
 
 # Input files for Verilator
 VERILATOR_INPUT = ./vsrc/top.v ./csrc/main.cpp

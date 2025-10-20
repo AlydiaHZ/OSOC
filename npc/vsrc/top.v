@@ -1,5 +1,3 @@
-module example();
-endmodule
 module top(
   input a,
   input b,
