@@ -45,16 +45,18 @@ $(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
 		$(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
 		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
-sim: $(BIN)
-	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@$^
-
 clean:
 	@rm -rf $(BUILD_DIR)
 
 lint:
 	$(VERILATOR) --lint-only -Wall $(VSRCS)
 
-.PHONY: sim clean
+sim: $(BIN)
+	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
+	$(MAKE) lint
+	@$^
+
+
+.PHONY: sim clean lint
 
 include ../Makefile
