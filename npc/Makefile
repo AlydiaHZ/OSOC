@@ -12,7 +12,7 @@ VERILATOR_CFLAGS += -Wall
 VERILATOR_CFLAGS += -O3 --x-initial fast
 VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += --trace-fst
-VERILATOR_CFLAGS += --coverage
+#VERILATOR_CFLAGS += --coverage
 
 BUILD_DIR = ./build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
@@ -57,6 +57,6 @@ sim: $(BIN)
 	@$^
 
 
-.PHONY: sim clean
+.PHONY: sim clean lint
 
 include ../Makefile
