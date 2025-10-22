@@ -11,4 +11,6 @@
 !.gitignore
 !init.sh
 /fceux-am
-.idea
+/.idea
+/am-kernels
+/nvboard
