@@ -1,4 +1,4 @@
-package gcd
+package GCD
 
 import chisel3._
 

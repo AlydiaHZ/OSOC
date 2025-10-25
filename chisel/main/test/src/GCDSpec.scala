@@ -2,6 +2,7 @@
 
 package gcd
 
+import GCD.{DecoupledGcd, GcdInputBundle, GcdOutputBundle}
 import chisel3._
 import chisel3.experimental.BundleLiterals._
 import chisel3.simulator.EphemeralSimulator._
