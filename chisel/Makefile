@@ -25,6 +25,6 @@ bsp:
 idea:
 	./mill -i mill.idea.GenIdea/idea
 
-.PHONY: test verilog help reformat checkformat clean
+.PHONY: test verilog reformat checkformat
 
 include ../Makefile

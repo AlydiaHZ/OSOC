@@ -8,10 +8,11 @@ object selectorElaborate extends App {
       "locationInfoStyle=wrapInAtSquareBracket"
     ).reduce(_ + "," + _),
     "--disable-all-randomization",
-    "--strip-debug-info",
     "--split-verilog",
     "-o",
     "../npc/vsrc/selector",
+    "--strip-debug-info",
+    "-lower-memories"
   )
   circt.stage.ChiselStage.emitSystemVerilogFile(new top(), args, firtoolOptions)
 }
