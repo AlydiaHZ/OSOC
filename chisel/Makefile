@@ -1,9 +1,9 @@
 BUILD_DIR = $(NPC_HOME)/vsrc
 
-TOPNAME = selector
+TOPNAME = LFSR
 
 test:
-	./mill -i $(PRJ).test
+	./mill -i main.runMain $(TOPNAME).test
 
 verilog:
 	$(call git_commit, "generate verilog")

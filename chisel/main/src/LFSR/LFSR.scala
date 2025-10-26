@@ -1,0 +1,18 @@
+package LFSR
+
+import chisel3._
+import chisel3.util.Cat
+
+class LFSR extends Module {
+  val io = IO(new Bundle {
+    val out = Output(UInt(8.W))
+  })
+
+  val lfsr = RegInit(1.U(8.W))
+
+  val feedback = lfsr(4) ^ lfsr(3) ^ lfsr(2) ^ lfsr(0)
+
+  lfsr := Cat(feedback, lfsr(7, 1))
+
+  io.out := lfsr
+}

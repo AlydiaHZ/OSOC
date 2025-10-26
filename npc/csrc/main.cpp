@@ -20,9 +20,11 @@ void step_and_dump_wave() {
 }
 
 void sim_start() {
-    while(!contextp->gotFinish()) {
+    while(1) {
         nvboard_update();
+        top->clock = !top->clock;
         top->eval();
+        printf("%d\n", top->io_out);
     }
 }
 
