@@ -1,9 +1,9 @@
-BUILD_DIR = $(NPC_HOME)/vsrc
+BUILD_DIR=$(NPC_HOME)/vsrc
 
-TOPNAME = LFSR
+TOPNAME=barrelShifter
 
 test:
-	./mill -i main.runMain $(TOPNAME).test
+	./mill -i main.test.testOnly $(TOPNAME).$(TOPNAME)Spec
 
 verilog:
 	$(call git_commit, "generate verilog")
@@ -25,6 +25,6 @@ bsp:
 idea:
 	./mill -i mill.idea.GenIdea/idea
 
-.PHONY: test verilog reformat checkformat
+.PHONY: test verilog reformat checkformat bsp idea
 
 include ../Makefile

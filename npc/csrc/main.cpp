@@ -24,7 +24,6 @@ void sim_start() {
         nvboard_update();
         top->clock = !top->clock;
         top->eval();
-        printf("%d\n", top->io_out);
     }
 }
 

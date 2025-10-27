@@ -6,11 +6,16 @@ module LFSR(
 );
 
   reg [7:0] lfsr;
+  reg       flag;
   always @(posedge clock) begin
-    if (reset)
-      lfsr <= 8'h1;
-    else
-      lfsr <= {lfsr[4] ^ lfsr[3] ^ lfsr[2] ^ lfsr[0], lfsr[7:1]};
+    if (reset) begin
+      lfsr <= 8'h0;
+      flag <= 1'h0;
+    end
+    else begin
+      lfsr <= flag ? {lfsr[4] ^ lfsr[3] ^ lfsr[2] ^ lfsr[0], lfsr[7:1]} : 8'h1;
+      flag <= 1'h1;
+    end
   end // always @(posedge)
   assign io_out = lfsr;
 endmodule

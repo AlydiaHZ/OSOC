@@ -29,9 +29,11 @@ object main extends ScalaModule with ScalafmtModule { m =>
       // for formal flow in future
       ivy"edu.berkeley.cs::chiseltest:6.0.0"
     )
+
+    override def sources = T.sources { millSourcePath / "src" }
   }
 
-  def repositoriesTask = Task.Anon {
+  override def repositoriesTask = Task.Anon {
     Seq(
       coursier.MavenRepository("https://repo.scala-sbt.org/scalasbt/maven-releases"),
       coursier.MavenRepository("https://oss.sonatype.org/content/repositories/releases"),

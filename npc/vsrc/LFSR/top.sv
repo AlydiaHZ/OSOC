@@ -21,6 +21,6 @@ module top(
     .io_b (_lfsr_io_out[7:4]),
     .io_h (io_hex_1)
   );
-  assign io_out = 8'hFF;
+  assign io_out = _lfsr_io_out;
 endmodule
 
