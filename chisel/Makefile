@@ -1,6 +1,6 @@
 BUILD_DIR=$(NPC_HOME)/vsrc
 
-TOPNAME=barrelShifter
+TOPNAME=PS2
 
 test:
 	./mill -i main.test.testOnly $(TOPNAME).$(TOPNAME)Spec

@@ -3,8 +3,7 @@ module top(
   input        clock,
                reset,
   output [7:0] io_hex_0,
-               io_hex_1,
-               io_out
+               io_hex_1
 );
 
   wire [7:0] _lfsr_io_out;
@@ -21,6 +20,5 @@ module top(
     .io_b (_lfsr_io_out[7:4]),
     .io_h (io_hex_1)
   );
-  assign io_out = _lfsr_io_out;
 endmodule
 
