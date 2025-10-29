@@ -1,6 +1,6 @@
 BUILD_DIR=$(NPC_HOME)/vsrc
 
-TOPNAME=PS2
+TOPNAME=VGA
 
 test:
 	./mill -i main.test.testOnly $(TOPNAME).$(TOPNAME)Spec

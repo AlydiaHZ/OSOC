@@ -18,7 +18,7 @@ class PS2Receiver extends Module {
   val bitCount  = RegInit(0.U(4.W)) // 计数器
   val shiftReg  = RegInit(0.U(8.W)) // 移位寄存器
   val receiving = RegInit(false.B)  // 正在接收
-  val parityBit = RegInit(false.B)      // 奇校验位
+  val parityBit = RegInit(false.B)  // 奇校验位
   val readyReg  = RegInit(false.B)  // 接收标识位
 
   io.data  := shiftReg
@@ -43,6 +43,7 @@ class PS2Receiver extends Module {
       is(9.U) {}
       is(10.U) {
         // 结束位
+        printf(p"receive: 0x${Hexadecimal(io.data)}\n")
         receiving := false.B
         readyReg  := true.B
       }
