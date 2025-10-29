@@ -1,4 +1,4 @@
-TOPNAME = VGA
+TOPNAME = sCPU
 NXDC_FILES = constr/$(TOPNAME).nxdc
 INC_PATH ?=
 
