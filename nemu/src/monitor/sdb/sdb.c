@@ -17,7 +17,8 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
-#include <memory/vaddr.h>
+#include <memory/paddr.h>
+#include "sdb.h"
 
 static int is_batch_mode = false;
 
@@ -49,67 +50,85 @@ static int cmd_c(char *args) {
 }
 
 static int cmd_q(char *args) {
+  nemu_state.state = NEMU_QUIT;
   return -1;
 }
 
 static int cmd_si(char *args) {
-  int steps = args ? atoi(args) : 1;
+  int steps = args ? strtoul(args, NULL, 0) : 1;
   cpu_exec(steps);
   return 0;
 }
 
 static int cmd_info(char *args) {
   if (!args) {
-    printf("Unknown argument, please enter [r/w]\n");
+    puts("Unknown argument, please enter [r/w]");
   } else if (*args == 'r') {
     isa_reg_display();
   } else if (*args == 'w') {
 
   } else {
-    printf("Unknown argument, please enter [r/w]\n");
+    puts("Unknown argument, please enter [r/w]");
   }
   return 0;
 }
 
 static int cmd_x(char *args) {
   if (!args) {
-    printf("Unknown argument, please enter [N] [EXPR]\n");
+    puts("Unknown argument, please enter [N] [EXPR]");
     return 0;
   }
 
   char *words_str = strtok(args, " ");
   char *addr_str = strtok(NULL, " ");
   if (!words_str || !addr_str) {
-    printf("Unknown argument, please enter [N] [EXPR]\n");
+    puts("Unknown argument, please enter [N] [EXPR]");
     return 0;
   }
 
-  int words = atoi(words_str);
+  int words = strtoul(words_str, NULL, 0);
   word_t addr = strtoul(addr_str, NULL, 0);
 
   for (int i = 0; i < words; i++) {
-    printf("%08x\n", vaddr_read(addr + i * 4, 4));
+    printf("0x%08x\n", paddr_read(addr + i * 4, 4));
   }
 
   return 0;
 }
 
+static int cmd_p(char *args) {
+  bool success;
+  expr(args, &success);
+  return 0;
+}
+
+static int cmd_w(char *args) {
+
+  return 0;
+}
+
+static int cmd_d(char *args) {
+
+  return 0;
+}
 
 static int cmd_help(char *args);
 
 static struct {
-    const char *name;
-    const char *description;
+  const char *name;
+  const char *description;
 
-    int (*handler)(char *);
+  int (*handler)(char *);
 } cmd_table[] = {
-    {"help", "Display information about all supported commands",    cmd_help},
-    {"c",    "Continue the execution of the program",               cmd_c},
-    {"q",    "Exit NEMU",                                           cmd_q},
-    {"si",   "Execute the program by step [N] times, default is 1", cmd_si},
-    {"info", "Print register[r] or watchpoint[w] status",           cmd_info},
-    {"x",    "",                                                    cmd_x}
-    /* TODO: Add more commands */
+  {"help", "Display information about all supported commands",    cmd_help},
+  {"c",    "Continue the execution of the program",               cmd_c},
+  {"q",    "Exit NEMU",                                           cmd_q},
+  {"si",   "Execute the program by step [N] times, default is 1", cmd_si},
+  {"info", "Print register[r] or watchpoint[w] status",           cmd_info},
+  {"x",    "Scan memory",                                         cmd_x},
+  {"p",    "Evaluate expression",                                 cmd_p},
+  {"w",    "Set watchpoint",                                      cmd_w},
+  {"d",    "Delete watchpoint",                                   cmd_d},
 };
 
 #define NR_CMD ARRLEN(cmd_table)

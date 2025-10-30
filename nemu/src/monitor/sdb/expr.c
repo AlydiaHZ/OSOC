@@ -21,10 +21,17 @@
 #include <regex.h>
 
 enum {
-  TK_NOTYPE = 256, TK_EQ,
-
+  TK_NOTYPE = 256,
+  TK_PLUS,
+  TK_MIN,
+  TK_TIME,
+  TK_DIV,
+  TK_LEFT_PA,
+  TK_RIGHT_PA,
+  TK_EQ,
+  TK_NUM,
+  TK_REG,
   /* TODO: Add more token types */
-
 };
 
 static struct rule {
@@ -36,9 +43,16 @@ static struct rule {
    * Pay attention to the precedence level of different rules.
    */
 
-  {" +", TK_NOTYPE},    // spaces
-  {"\\+", '+'},         // plus
-  {"==", TK_EQ},        // equal
+  {" +",                      TK_NOTYPE},
+  {"\\+",                     TK_PLUS},
+  {"\\-",                     TK_MIN},
+  {"\\*",                     TK_TIME},
+  {"\\/",                     TK_DIV},
+  {"\\(",                     TK_LEFT_PA},
+  {"\\)",                     TK_RIGHT_PA},
+  {"==",                      TK_EQ},
+  {"(0x[0-9A-Fa-f]+|[0-9]+)", TK_NUM},
+  {"\\$[a-z$][a-z0-9]*",      TK_REG},
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -53,7 +67,7 @@ void init_regex() {
   char error_msg[128];
   int ret;
 
-  for (i = 0; i < NR_REGEX; i ++) {
+  for (i = 0; i < NR_REGEX; i++) {
     ret = regcomp(&re[i], rules[i].regex, REG_EXTENDED);
     if (ret != 0) {
       regerror(ret, &re[i], error_msg, 128);
@@ -68,7 +82,7 @@ typedef struct token {
 } Token;
 
 static Token tokens[32] __attribute__((used)) = {};
-static int nr_token __attribute__((used))  = 0;
+static int nr_token __attribute__((used)) = 0;
 
 static bool make_token(char *e) {
   int position = 0;
@@ -79,7 +93,7 @@ static bool make_token(char *e) {
 
   while (e[position] != '\0') {
     /* Try all rules one by one. */
-    for (i = 0; i < NR_REGEX; i ++) {
+    for (i = 0; i < NR_REGEX; i++) {
       if (regexec(&re[i], e + position, 1, &pmatch, 0) == 0 && pmatch.rm_so == 0) {
         char *substr_start = e + position;
         int substr_len = pmatch.rm_eo;
@@ -94,8 +108,25 @@ static bool make_token(char *e) {
          * of tokens, some extra actions should be performed.
          */
 
-        switch (rules[i].token_type) {
-          default: TODO();
+        if (rules[i].token_type != TK_NOTYPE) {
+          // 超出tokens下标
+          if (nr_token > 31) {
+            puts("expression is too long, 32 tokens at most");
+            return false;
+          }
+          // 超出token长度
+          if (substr_len > 31) {
+            puts("token is too long, 32 bits at most");
+            return false;
+          }
+          Token tok;
+
+          tok.type = rules[i].token_type;
+          strncpy(tok.str, substr_start, substr_len);
+          tok.str[substr_len] = '\0';
+
+          tokens[nr_token] = tok;
+          nr_token++;
         }
 
         break;
@@ -119,7 +150,6 @@ word_t expr(char *e, bool *success) {
   }
 
   /* TODO: Insert codes to evaluate the expression. */
-  TODO();
 
   return 0;
 }
