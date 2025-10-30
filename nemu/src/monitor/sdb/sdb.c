@@ -18,7 +18,6 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include <memory/vaddr.h>
-#include <stdio.h>
 
 static int is_batch_mode = false;
 
@@ -75,21 +74,26 @@ static int cmd_info(char *args) {
 static int cmd_x(char *args) {
   if (!args) {
     printf("Unknown argument, please enter [N] [EXPR]\n");
-  } else {
-    char *words_string = strtok(args, " ");
-    char *addr_string = strtok(NULL, " ");
-    if (addr_string != NULL && words_string != NULL) {
-      word_t addr = strtoul(addr_string, NULL, 0);
-      int words = atoi(words_string);
-      for (int i = 0; i < words; i++) {
-        printf("%08x\n", vaddr_read(addr + i * 4, 4));
-      }
-    } else {
-      printf("Unknown argument, please enter [N] [EXPR]\n");
-    }
+    return 0;
   }
+
+  char *words_str = strtok(args, " ");
+  char *addr_str = strtok(NULL, " ");
+  if (!words_str || !addr_str) {
+    printf("Unknown argument, please enter [N] [EXPR]\n");
+    return 0;
+  }
+
+  int words = atoi(words_str);
+  word_t addr = strtoul(addr_str, NULL, 0);
+
+  for (int i = 0; i < words; i++) {
+    printf("%08x\n", vaddr_read(addr + i * 4, 4));
+  }
+
   return 0;
 }
+
 
 static int cmd_help(char *args);
 
