@@ -17,15 +17,17 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
-#include "sdb.h"
+#include <memory/vaddr.h>
+#include <stdio.h>
 
 static int is_batch_mode = false;
 
 void init_regex();
+
 void init_wp_pool();
 
 /* We use the `readline' library to provide more flexibility to read from stdin. */
-static char* rl_gets() {
+static char *rl_gets() {
   static char *line_read = NULL;
 
   if (line_read) {
@@ -47,24 +49,63 @@ static int cmd_c(char *args) {
   return 0;
 }
 
-
 static int cmd_q(char *args) {
   return -1;
+}
+
+static int cmd_si(char *args) {
+  int steps = args ? atoi(args) : 1;
+  cpu_exec(steps);
+  return 0;
+}
+
+static int cmd_info(char *args) {
+  if (!args) {
+    printf("Unknown argument, please enter [r/w]\n");
+  } else if (*args == 'r') {
+    isa_reg_display();
+  } else if (*args == 'w') {
+
+  } else {
+    printf("Unknown argument, please enter [r/w]\n");
+  }
+  return 0;
+}
+
+static int cmd_x(char *args) {
+  if (!args) {
+    printf("Unknown argument, please enter [N] [EXPR]\n");
+  } else {
+    char *words_string = strtok(args, " ");
+    char *addr_string = strtok(NULL, " ");
+    if (addr_string != NULL && words_string != NULL) {
+      word_t addr = strtoul(addr_string, NULL, 0);
+      int words = atoi(words_string);
+      for (int i = 0; i < words; i++) {
+        printf("%08x\n", vaddr_read(addr + i * 4, 4));
+      }
+    } else {
+      printf("Unknown argument, please enter [N] [EXPR]\n");
+    }
+  }
+  return 0;
 }
 
 static int cmd_help(char *args);
 
 static struct {
-  const char *name;
-  const char *description;
-  int (*handler) (char *);
-} cmd_table [] = {
-  { "help", "Display information about all supported commands", cmd_help },
-  { "c", "Continue the execution of the program", cmd_c },
-  { "q", "Exit NEMU", cmd_q },
+    const char *name;
+    const char *description;
 
-  /* TODO: Add more commands */
-
+    int (*handler)(char *);
+} cmd_table[] = {
+    {"help", "Display information about all supported commands",    cmd_help},
+    {"c",    "Continue the execution of the program",               cmd_c},
+    {"q",    "Exit NEMU",                                           cmd_q},
+    {"si",   "Execute the program by step [N] times, default is 1", cmd_si},
+    {"info", "Print register[r] or watchpoint[w] status",           cmd_info},
+    {"x",    "",                                                    cmd_x}
+    /* TODO: Add more commands */
 };
 
 #define NR_CMD ARRLEN(cmd_table)
@@ -76,12 +117,11 @@ static int cmd_help(char *args) {
 
   if (arg == NULL) {
     /* no argument given */
-    for (i = 0; i < NR_CMD; i ++) {
+    for (i = 0; i < NR_CMD; i++) {
       printf("%s - %s\n", cmd_table[i].name, cmd_table[i].description);
     }
-  }
-  else {
-    for (i = 0; i < NR_CMD; i ++) {
+  } else {
+    for (i = 0; i < NR_CMD; i++) {
       if (strcmp(arg, cmd_table[i].name) == 0) {
         printf("%s - %s\n", cmd_table[i].name, cmd_table[i].description);
         return 0;
@@ -102,7 +142,7 @@ void sdb_mainloop() {
     return;
   }
 
-  for (char *str; (str = rl_gets()) != NULL; ) {
+  for (char *str; (str = rl_gets()) != NULL;) {
     char *str_end = str + strlen(str);
 
     /* extract the first token as the command */
@@ -123,7 +163,7 @@ void sdb_mainloop() {
 #endif
 
     int i;
-    for (i = 0; i < NR_CMD; i ++) {
+    for (i = 0; i < NR_CMD; i++) {
       if (strcmp(cmd, cmd_table[i].name) == 0) {
         if (cmd_table[i].handler(args) < 0) { return; }
         break;
