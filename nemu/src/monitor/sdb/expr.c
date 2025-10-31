@@ -19,18 +19,22 @@
  * Type 'man regex' for more information about POSIX regex functions.
  */
 #include <regex.h>
+#include <memory/paddr.h>
 
 enum {
+  TK_REG,
+  TK_DEREF,
+  TK_NUM,
+  TK_LEFT_PAR,
+  TK_RIGHT_PAR,
   TK_NOTYPE = 256,
   TK_PLUS,
   TK_MIN,
   TK_TIME,
   TK_DIV,
-  TK_LEFT_PAR,
-  TK_RIGHT_PAR,
   TK_EQ,
-  TK_NUM,
-  TK_REG,
+  TK_UNEQ,
+  TK_AND,
 };
 
 static struct rule {
@@ -45,8 +49,10 @@ static struct rule {
   {"\\(",                     TK_LEFT_PAR},
   {"\\)",                     TK_RIGHT_PAR},
   {"==",                      TK_EQ},
+  {"!=",                      TK_UNEQ},
+  {"&&",                      TK_AND},
   {"(0x[0-9A-Fa-f]+|[0-9]+)", TK_NUM},
-  {"\\$[a-z$][a-z0-9]*",      TK_REG},
+  {"\\$[a-z$][a-z0-9]*",      TK_REG}
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -131,16 +137,6 @@ static bool make_token(char *e) {
   return true;
 }
 
-bool is_operator(int op) {
-  return op == TK_PLUS || op == TK_MIN || op == TK_TIME || op == TK_DIV;
-}
-
-int get_priority(int type) {
-  if (type == TK_PLUS || type == TK_MIN) return 1;
-  if (type == TK_TIME || type == TK_DIV) return 2;
-  return 0;
-}
-
 int find_top_operator(uint8_t p, uint8_t q) {
   int op = -1; // 返回的位置
   int min = INT8_MAX; // 最小优先级
@@ -150,8 +146,26 @@ int find_top_operator(uint8_t p, uint8_t q) {
     Token tok = tokens[i];
     if (tok.type == TK_LEFT_PAR) balance++; // 括号开始
     else if (tok.type == TK_RIGHT_PAR) balance--; // 括号结束
-    else if (balance == 0 && is_operator(tok.type)) { // 因为括号的优先级最高, 跳过括号里的所有表达式
-      int pri = get_priority(tok.type);
+    else if (balance == 0) { // 因为括号的优先级最高, 跳过括号里的所有表达式
+      int pri = 10;
+      switch (tok.type) {
+        case TK_PLUS:
+        case TK_MIN:
+          pri = 1;
+          break;
+        case TK_TIME:
+        case TK_DIV:
+          pri = 2;
+          break;
+        case TK_EQ:
+        case TK_UNEQ:
+        case TK_AND:
+          pri = 3;
+          break;
+        case TK_DEREF:
+          pri = 4;
+          break;
+      }
       if (pri <= min) {
         min = pri;
         op = i;
@@ -197,14 +211,28 @@ uint32_t eval(int p, int q) {
   if (p > q) { // 错误
     assert(0);
   } else if (p == q) { // 返回数值
-    assert(tokens[p].type == TK_NUM);
-    return strtol(tokens[p].str, NULL, 0);
+    Token tok = tokens[p];
+    assert(tok.type == TK_NUM || tok.type == TK_REG);
+
+    // 数值
+    if (tok.type == TK_NUM) return strtol(tok.str, NULL, 0);
+
+    // 寄存器
+    bool success = false;
+    word_t value = isa_reg_str2val(tok.str + 1, &success);
+    assert(success == true);
+    return value;
   } else if (check_parentheses(p, q) == true) { // 拆括号
     return eval(p + 1, q - 1);
   } else { // 运算
     int op = find_top_operator(p, q);
-    uint32_t val1 = eval(p, op - 1);
     uint32_t val2 = eval(op + 1, q);
+
+    if (tokens[op].type == TK_DEREF) {
+      return *guest_to_host(val2);
+    }
+
+    uint32_t val1 = eval(p, op - 1);
 
     switch (tokens[op].type) {
       case TK_PLUS:
@@ -215,6 +243,12 @@ uint32_t eval(int p, int q) {
         return val1 * val2;
       case TK_DIV:
         return val1 / val2;
+      case TK_EQ:
+        return val1 == val2;
+      case TK_UNEQ:
+        return val1 != val2;
+      case TK_AND:
+        return val1 && val2;
       default:
         assert(0);
     }
@@ -227,9 +261,15 @@ word_t expr(char *e, bool *success) {
     return 0;
   }
 
+  for (int i = 0; i < nr_token; i++) {
+    if (tokens[i].type == TK_TIME && (i == 0 || tokens[i - 1].type > 256)) {
+      tokens[i].type = TK_DEREF;
+    }
+  }
+
   printf("%s = ", e);
   uint32_t result = eval(0, nr_token - 1);
-  printf(ANSI_FMT("%d\n", ANSI_FG_RED), result);
+  printf("%d\n", result);
 
   return result;
 }

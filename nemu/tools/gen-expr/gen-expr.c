@@ -20,19 +20,68 @@
 #include <assert.h>
 #include <string.h>
 
+#define MAX_NUM 20
+#define MAX_DEPTH 10
+#define BUF_SIZE 65536
+
 // this should be enough
-static char buf[65536] = {};
-static char code_buf[65536 + 128] = {}; // a little larger than `buf`
+static char buf[BUF_SIZE] = {};
+static char code_buf[BUF_SIZE + 128] = {}; // a little larger than `buf`
+int buf_p = 0;
 static char *code_format =
-"#include <stdio.h>\n"
-"int main() { "
-"  unsigned result = %s; "
-"  printf(\"%%u\", result); "
-"  return 0; "
-"}";
+  "#include <stdio.h>\n"
+  "int main() { "
+  "  unsigned result = %s; "
+  "  printf(\"%%u\", result); "
+  "  return 0; "
+  "}";
+
+// 生成随机数
+uint32_t choose(uint32_t n) {
+  return rand() % n;
+}
+
+// 向 buf 里写一个字符
+void gen(char c) {
+  assert(buf_p < BUF_SIZE - 1);
+  buf[buf_p++] = c;
+  buf[buf_p] = '\0';  // 保持字符串结尾
+}
+
+// 向 buf 里写一个字符串
+void gen_str(const char *s) {
+  while (*s) gen(*s++);
+}
+
+// 生成随机数
+void gen_num() {
+  char num_str[32];
+  sprintf(num_str, "(unsigned)%u", rand() % MAX_NUM);
+  gen_str(num_str);
+}
+
+// 生成随机操作符
+void gen_rand_op() {
+  char ops[] = {'+', '-', '*', '/'};
+  gen(ops[choose(4)]);
+}
 
 static void gen_rand_expr() {
-  buf[0] = '\0';
+  switch (choose(3)) {
+    case 0:
+      gen_num();
+      break;
+    case 1:
+      gen('(');
+      gen_rand_expr();
+      gen(')');
+      break;
+    default:
+      gen_rand_expr();
+      gen_rand_op();
+      gen_rand_expr();
+      break;
+  }
 }
 
 int main(int argc, char *argv[]) {
@@ -43,7 +92,8 @@ int main(int argc, char *argv[]) {
     sscanf(argv[1], "%d", &loop);
   }
   int i;
-  for (i = 0; i < loop; i ++) {
+  for (i = 0; i < loop; i++) {
+    buf_p = 0;
     gen_rand_expr();
 
     sprintf(code_buf, code_format, buf);
