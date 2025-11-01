@@ -17,8 +17,8 @@
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
-#include <memory/paddr.h>
 #include "sdb.h"
+#include "memory/paddr.h"
 
 static int is_batch_mode = false;
 
@@ -66,7 +66,7 @@ static int cmd_info(char *args) {
   } else if (*args == 'r') {
     isa_reg_display();
   } else if (*args == 'w') {
-
+    info_wp();
   } else {
     puts("Unknown argument, please enter [r/w]");
   }
@@ -75,15 +75,15 @@ static int cmd_info(char *args) {
 
 static int cmd_x(char *args) {
   if (!args) {
-    puts("Unknown argument, please enter [N] [EXPR]");
-    return 0;
+    puts("Unknown argument. Usage: x [N] [EXPR]");
+    return 1;
   }
 
   char *words_str = strtok(args, " ");
   char *addr_str = strtok(NULL, " ");
   if (!words_str || !addr_str) {
-    puts("Unknown argument, please enter [N] [EXPR]");
-    return 0;
+    puts("Unknown argument. Usage: x [N] [EXPR]");
+    return 1;
   }
 
   int words = strtoul(words_str, NULL, 0);
@@ -97,17 +97,45 @@ static int cmd_x(char *args) {
 }
 
 static int cmd_p(char *args) {
+  if (args == NULL) {
+    puts("Unknown argument. Usage: p [expr]");
+    return 1;
+  }
   bool success;
   expr(args, &success);
   return 0;
 }
 
 static int cmd_w(char *args) {
+  if (args == NULL) {
+    puts("Unknown argument. Usage: w [expr]");
+    return 1;
+  }
+
+  WP *wp = new_wp();
+  wp->expr = strdup(args);
+
+  bool success = true;
+  uint32_t val = expr(args, &success);
+  if (!success) {
+    free_wp(wp);
+    return 1;
+  }
+
+  wp->last_val = val;
+  printf("Set watchpoint #%d: %s = 0x%x\n", wp->NO, wp->expr, wp->last_val);
 
   return 0;
 }
 
 static int cmd_d(char *args) {
+  if (args == NULL) {
+    puts("Unknown argument. Usage: d [N]");
+    return 1;
+  }
+
+  int no = strtoul(args, NULL, 0);
+  delete_wp(no);
 
   return 0;
 }

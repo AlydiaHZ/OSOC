@@ -17,20 +17,12 @@
 
 #define NR_WP 32
 
-typedef struct watchpoint {
-  int NO;
-  struct watchpoint *next;
-
-  /* TODO: Add more members if necessary */
-
-} WP;
-
 static WP wp_pool[NR_WP] = {};
 static WP *head = NULL, *free_ = NULL;
 
 void init_wp_pool() {
   int i;
-  for (i = 0; i < NR_WP; i ++) {
+  for (i = 0; i < NR_WP; i++) {
     wp_pool[i].NO = i;
     wp_pool[i].next = (i == NR_WP - 1 ? NULL : &wp_pool[i + 1]);
   }
@@ -39,5 +31,96 @@ void init_wp_pool() {
   free_ = wp_pool;
 }
 
-/* TODO: Implement the functionality of watchpoint */
+// 在头部新增节点
+WP *new_wp() {
+  if (free_ == NULL) {
+    assert(0);
+  }
 
+  // 从空闲链表中取出一个节点
+  WP *wp = free_;
+  free_ = free_->next;
+
+  // 插入到使用链表中
+  wp->next = head;
+  head = wp;
+
+  return wp;
+}
+
+void free_wp(WP *wp) {
+  if (wp == NULL || head == NULL) {
+    assert(0);
+  }
+
+  if (head == wp) {
+    // 如果头节点就是wp, 直接删除
+    head = head->next;
+  } else {
+    // 找到前一个节点
+    WP *prev = head;
+    while (prev->next != NULL && prev->next != wp) {
+      prev = prev->next;
+    }
+    // 删除节点
+    if (prev->next == wp) {
+      prev->next = wp->next;
+    }
+  }
+  // 放入空闲链表中
+  wp->next = free_;
+  free_ = wp;
+}
+
+// 比较监视点
+bool comp_wp() {
+  if (head == NULL) return false;
+
+  WP *wp = head;
+  bool success = false;
+
+  while (wp) {
+    success = true;
+    word_t new_val = expr(wp->expr, &success);
+    assert(success);
+
+    if (wp->last_val != new_val) {
+      printf("Trigger watchpoint #%d:\n Old value: 0x%02x \n New value: 0x%02x\n", wp->NO, wp->last_val, new_val);
+      wp->last_val = new_val;
+      return true;
+    }
+    wp = wp->next;
+  }
+
+  return false;
+}
+
+// 查询监视点
+void info_wp() {
+  WP *wp = head;
+  if (wp == NULL) {
+    printf("No watchpoints.\n");
+    return;
+  }
+  printf("Num\tExpr\t\tLast Value\n");
+  while (wp) {
+    printf("%d\t%s\t\t%02x\n", wp->NO, wp->expr, wp->last_val);
+    wp = wp->next;
+  }
+}
+
+// 删除监视点
+void delete_wp(int no) {
+  WP *wp = head;
+
+  while (wp) {
+    if (wp->NO == no) {
+      free_wp(wp);
+      printf("Deleted watchpoint %d\n", no);
+      return;
+    }
+    wp = wp->next;
+  }
+
+  printf("No such watchpoint: %d\n", no);
+}

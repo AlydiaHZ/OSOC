@@ -209,7 +209,7 @@ bool check_parentheses(int p, int q) {
 
 uint32_t eval(int p, int q) {
   if (p > q) { // 错误
-    assert(0);
+    assert(0 && "Bad expression");
   } else if (p == q) { // 返回数值
     Token tok = tokens[p];
     assert(tok.type == TK_NUM || tok.type == TK_REG);
@@ -269,7 +269,7 @@ word_t expr(char *e, bool *success) {
 
   printf("%s = ", e);
   uint32_t result = eval(0, nr_token - 1);
-  printf("%d\n", result);
+  printf("0x%02x\n", result);
 
   return result;
 }
