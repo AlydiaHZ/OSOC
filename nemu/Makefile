@@ -62,5 +62,8 @@ else
 include $(NEMU_HOME)/scripts/native.mk
 endif
 
-count:
+count-code:
 	@find . -name "*.c" -type f -exec cat {} + | grep -v '^[[:space:]]*$$' | wc -l
+
+count-tracer:
+	@git rev-list --count tracer-ysyx

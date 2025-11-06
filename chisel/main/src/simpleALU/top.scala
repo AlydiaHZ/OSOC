@@ -4,16 +4,16 @@ import chisel3._
 
 class top extends Module {
   val io = IO(new Bundle {
-    val A        = Input(SInt(32.W))
-    val B        = Input(SInt(32.W))
+    val A        = Input(SInt(4.W))
+    val B        = Input(SInt(4.W))
     val sel      = Input(UInt(3.W))
-    val result   = Output(SInt(32.W))
+    val result   = Output(SInt(4.W))
     val zero     = Output(Bool())
     val carry    = Output(Bool())
     val overflow = Output(Bool())
   })
 
-  val simpleALU = Module(new simpleALU)
+  val simpleALU = Module(new simpleALU(4))
   simpleALU.io.A   := io.A
   simpleALU.io.B   := io.B
   simpleALU.io.sel := io.sel

@@ -6,10 +6,11 @@ import chisel3.util._
 // 信号接收端
 class PS2Receiver extends Module {
   val io = IO(new Bundle {
-    val ps2Clk  = Input(Bool())     // PS/2 接收时钟
-    val ps2Data = Input(Bool())     // PS/2 接收数据
-    val data    = Output(UInt(8.W)) // 接收的数据(扫描码)
-    val ready   = Output(Bool())    // 接收完成
+    val ps2Clk    = Input(Bool())     // PS/2 接收时钟
+    val ps2Data   = Input(Bool())     // PS/2 接收数据
+    val data      = Output(UInt(8.W)) // 接收的数据(扫描码)
+    val ready     = Output(Bool())    // 接收完成
+    val receiving = Output(Bool())    // 正在接收
   })
 
   val prevClk     = RegNext(io.ps2Clk)
@@ -21,9 +22,10 @@ class PS2Receiver extends Module {
   val parityBit = RegInit(false.B)  // 奇校验位
   val readyReg  = RegInit(false.B)  // 接收标识位
 
-  io.data  := shiftReg
-  io.ready := readyReg
-  readyReg := false.B
+  io.data      := shiftReg
+  io.ready     := readyReg
+  io.receiving := receiving
+  readyReg     := false.B
 
   when(!receiving && io.ps2Data === false.B) {
     // 开始位

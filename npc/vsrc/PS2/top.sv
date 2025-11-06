@@ -16,51 +16,75 @@ module top(
 
   wire [7:0] _PS2R_io_data;
   wire       _PS2R_io_ready;
+  wire       _PS2R_io_receiving;
   wire [7:0] _map_io_ascii;
+  wire [7:0] _segs_7_io_h;
+  wire [7:0] _segs_6_io_h;
+  wire [7:0] _segs_4_io_h;
+  wire [7:0] _segs_3_io_h;
+  wire [7:0] _segs_1_io_h;
+  wire [7:0] _segs_0_io_h;
   reg  [7:0] count;
+  reg        released;
+  wire       _GEN = released & ~_PS2R_io_receiving;
+  wire [7:0] io_hexSeg_5_0 = _GEN ? 8'hC0 : 8'hFF;
+  wire       _GEN_0 = _PS2R_io_data == 8'hF0;
   always @(posedge clock) begin
-    if (reset)
+    if (reset) begin
       count <= 8'h0;
-    else if (_PS2R_io_data == 8'hF0 & _PS2R_io_ready)
-      count <= count + 8'h1;
+      released <= 1'h0;
+    end
+    else begin
+      if (_PS2R_io_ready & _GEN_0)
+        count <= count + 8'h1;
+      if (_PS2R_io_ready)
+        released <= _GEN_0;
+    end
   end // always @(posedge)
   segmentDecoder segs_0 (
-    .io_b (_PS2R_io_data[3:0]),
-    .io_h (io_hexSeg_0)
+    .io_b (_GEN ? 4'h0 : _PS2R_io_data[3:0]),
+    .io_h (_segs_0_io_h)
   );
   segmentDecoder segs_1 (
-    .io_b (_PS2R_io_data[7:4]),
-    .io_h (io_hexSeg_1)
+    .io_b (_GEN ? 4'h0 : _PS2R_io_data[7:4]),
+    .io_h (_segs_1_io_h)
   );
   segmentDecoder segs_3 (
-    .io_b (_map_io_ascii[3:0]),
-    .io_h (io_hexSeg_3)
+    .io_b (_GEN ? 4'h0 : _map_io_ascii[3:0]),
+    .io_h (_segs_3_io_h)
   );
   segmentDecoder segs_4 (
-    .io_b (_map_io_ascii[7:4]),
-    .io_h (io_hexSeg_4)
+    .io_b (_GEN ? 4'h0 : _map_io_ascii[7:4]),
+    .io_h (_segs_4_io_h)
   );
   segmentDecoder segs_6 (
-    .io_b (count[3:0]),
-    .io_h (io_hexSeg_6)
+    .io_b (_GEN ? 4'h0 : count[3:0]),
+    .io_h (_segs_6_io_h)
   );
   segmentDecoder segs_7 (
-    .io_b (count[7:4]),
-    .io_h (io_hexSeg_7)
+    .io_b (_GEN ? 4'h0 : count[7:4]),
+    .io_h (_segs_7_io_h)
   );
   KeyCodeMapper map (
     .io_scan  (_PS2R_io_data),
     .io_ascii (_map_io_ascii)
   );
   PS2Receiver PS2R (
-    .clock      (clock),
-    .reset      (reset),
-    .io_ps2Clk  (io_ps2Clk),
-    .io_ps2Data (io_ps2Data),
-    .io_data    (_PS2R_io_data),
-    .io_ready   (_PS2R_io_ready)
+    .clock        (clock),
+    .reset        (reset),
+    .io_ps2Clk    (io_ps2Clk),
+    .io_ps2Data   (io_ps2Data),
+    .io_data      (_PS2R_io_data),
+    .io_ready     (_PS2R_io_ready),
+    .io_receiving (_PS2R_io_receiving)
   );
-  assign io_hexSeg_2 = 8'hFF;
-  assign io_hexSeg_5 = 8'hFF;
+  assign io_hexSeg_0 = _GEN ? 8'hC0 : _segs_0_io_h;
+  assign io_hexSeg_1 = _GEN ? 8'hC0 : _segs_1_io_h;
+  assign io_hexSeg_2 = io_hexSeg_5_0;
+  assign io_hexSeg_3 = _GEN ? 8'hC0 : _segs_3_io_h;
+  assign io_hexSeg_4 = _GEN ? 8'hC0 : _segs_4_io_h;
+  assign io_hexSeg_5 = io_hexSeg_5_0;
+  assign io_hexSeg_6 = _GEN ? 8'hC0 : _segs_6_io_h;
+  assign io_hexSeg_7 = _GEN ? 8'hC0 : _segs_7_io_h;
 endmodule
 

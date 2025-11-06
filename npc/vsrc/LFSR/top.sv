@@ -2,6 +2,7 @@
 module top(
   input        clock,
                reset,
+               io_btn,
   output [7:0] io_hex_0,
                io_hex_1
 );
@@ -10,13 +11,14 @@ module top(
   LFSR lfsr (
     .clock  (clock),
     .reset  (reset),
+    .io_btn (io_btn),
     .io_out (_lfsr_io_out)
   );
-  segment segs_0 (
+  segmentDecoder segs_0 (
     .io_b (_lfsr_io_out[3:0]),
     .io_h (io_hex_0)
   );
-  segment segs_1 (
+  segmentDecoder segs_1 (
     .io_b (_lfsr_io_out[7:4]),
     .io_h (io_hex_1)
   );

@@ -2,19 +2,21 @@
 module LFSR(
   input        clock,
                reset,
+               io_btn,
   output [7:0] io_out
 );
 
   reg [7:0] lfsr;
-  reg       flag;
+  reg       btnReg;
   always @(posedge clock) begin
     if (reset) begin
-      lfsr <= 8'h0;
-      flag <= 1'h0;
+      lfsr <= 8'h1;
+      btnReg <= 1'h1;
     end
     else begin
-      lfsr <= flag ? {lfsr[4] ^ lfsr[3] ^ lfsr[2] ^ lfsr[0], lfsr[7:1]} : 8'h1;
-      flag <= 1'h1;
+      if (io_btn & btnReg)
+        lfsr <= {lfsr[4] ^ lfsr[3] ^ lfsr[2] ^ lfsr[0], lfsr[7:1]};
+      btnReg <= ~io_btn;
     end
   end // always @(posedge)
   assign io_out = lfsr;

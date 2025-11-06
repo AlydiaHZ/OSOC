@@ -2,13 +2,35 @@
 module top(
   input        clock,
                reset,
-  output [7:0] io_out
+  input  [7:0] io_in,
+  output [7:0] io_hex_0,
+               io_hex_1,
+               io_hex_2,
+               io_hex_3
 );
 
-  LFSR lfsr (
-    .clock  (clock),
-    .reset  (reset),
-    .io_out (io_out)
+  wire [2:0] _encoder_io_out;
+  wire       _encoder_io_en;
+  priorityEncoder83 encoder (
+    .io_in  (io_in),
+    .io_out (_encoder_io_out),
+    .io_en  (_encoder_io_en)
+  );
+  segmentDecoder segs_0 (
+    .io_b ({3'h0, _encoder_io_out[0]}),
+    .io_h (io_hex_0)
+  );
+  segmentDecoder segs_1 (
+    .io_b ({3'h0, _encoder_io_out[1]}),
+    .io_h (io_hex_1)
+  );
+  segmentDecoder segs_2 (
+    .io_b ({3'h0, _encoder_io_out[2]}),
+    .io_h (io_hex_2)
+  );
+  segmentDecoder segs_3 (
+    .io_b ({3'h0, _encoder_io_en}),
+    .io_h (io_hex_3)
   );
 endmodule
 

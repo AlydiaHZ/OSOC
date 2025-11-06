@@ -1,4 +1,4 @@
-TOPNAME = sCPU
+TOPNAME = top
 NXDC_FILES = constr/$(TOPNAME).nxdc
 INC_PATH ?=
 
@@ -8,7 +8,8 @@ VERILATOR_COVERAGE = verilator_coverage
 VERILATOR_CFLAGS += -MMD
 VERILATOR_CFLAGS += --build
 VERILATOR_CFLAGS += -cc
-VERILATOR_CFLAGS += -O3 --x-initial fast
+VERILATOR_CFLAGS += -O3
+VERILATOR_CFLAGS += --x-initial fast
 VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += --trace-fst
 #VERILATOR_CFLAGS += --coverage
@@ -26,7 +27,7 @@ $(SRC_AUTO_BIND): $(NXDC_FILES)
 
 # project source
 VSRCS = $(shell cat ./vsrc/$(TOPNAME)/filelist.f | sed 's|^|./vsrc/$(TOPNAME)/|' | xargs realpath)
-CSRCS = $(shell find $(abspath ./csrc) -name "$(TOPNAME)main.cpp")
+CSRCS = $(shell find $(abspath ./csrc) -name "main.cpp")
 CSRCS += $(SRC_AUTO_BIND)
 
 # rules for NVBoard

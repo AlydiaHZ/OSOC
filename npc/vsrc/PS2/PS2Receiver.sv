@@ -14,7 +14,8 @@ module PS2Receiver(
                io_ps2Clk,
                io_ps2Data,
   output [7:0] io_data,
-  output       io_ready
+  output       io_ready,
+               io_receiving
 );
 
   reg        prevClk;
@@ -59,5 +60,6 @@ module PS2Receiver(
   end // always @(posedge)
   assign io_data = shiftReg;
   assign io_ready = readyReg;
+  assign io_receiving = receiving;
 endmodule
 
