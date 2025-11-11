@@ -35,7 +35,7 @@ static char *rl_gets() {
     line_read = NULL;
   }
 
-  line_read = readline("(nemu) ");
+  line_read = readline(ANSI_FMT("(nemu) ", ANSI_FG_BLUE));
 
   if (line_read && *line_read) {
     add_history(line_read);
@@ -102,7 +102,53 @@ static int cmd_p(char *args) {
     return 1;
   }
   bool success;
-  expr(args, &success);
+  int32_t result = expr(args, &success);
+  printf("result:\n0x%"
+  PRIx32
+  "\n%"
+  PRIu32
+  "\n", result, result);
+  return 0;
+}
+
+static int cmd_t(char *argc) {
+  FILE *fp = fopen("/home/parallels/ysyx-workbench/nemu/tools/gen-expr/build/input", "r");
+  assert(fp != NULL);
+
+  char line[1024]; // 行缓冲
+  int i = 0;
+  int wrong_cnt = 0;
+  while (fgets(line, sizeof(line), fp)) {
+    int32_t answer = atoi(strtok(line, " "));
+    char *expression = strtok(NULL, " ");
+
+    // 删除换行符
+    size_t len = strlen(expression);
+    if (len > 0 && expression[len - 1] == '\n') {
+      expression[len - 1] = '\0';
+    }
+
+    bool success;
+    int32_t result = expr(expression, &success);
+
+    ++i;
+    if (answer != result) {
+      wrong_cnt++;
+      printf(ANSI_BG_YELLOW
+      "No.%d"ANSI_NONE"\n"
+      "expression: %s\n"
+      "result: %d\n"
+      "answer: %u\n"
+      "\n", i, expression, result, answer);
+    }
+  }
+
+  float success_rate = (1 - (float) wrong_cnt / i) * 100;
+  printf("Total: %d\n"
+         "Wrong: %d\n"
+         "Success rate: %.2f%%\n", i, wrong_cnt, success_rate);
+
+  fclose(fp);
   return 0;
 }
 
@@ -155,6 +201,7 @@ static struct {
   {"info", "Print register[r] or watchpoint[w] status",           cmd_info},
   {"x",    "Scan memory",                                         cmd_x},
   {"p",    "Evaluate expression",                                 cmd_p},
+  {"t",    "Test watchpoint",                                     cmd_t},
   {"w",    "Set watchpoint",                                      cmd_w},
   {"d",    "Delete watchpoint",                                   cmd_d},
 };

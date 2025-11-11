@@ -24,6 +24,7 @@
 enum {
   TK_REG,
   TK_DEREF,
+  TK_NEG,
   TK_NUM,
   TK_LEFT_PAR,
   TK_RIGHT_PAR,
@@ -163,6 +164,7 @@ int find_top_operator(uint8_t p, uint8_t q) {
           pri = 3;
           break;
         case TK_DEREF:
+        case TK_NEG:
           pri = 4;
           break;
       }
@@ -207,7 +209,7 @@ bool check_parentheses(int p, int q) {
   return true;
 }
 
-uint32_t eval(int p, int q) {
+int32_t eval(int p, int q) {
   if (p > q) { // 错误
     assert(0 && "Bad expression");
   } else if (p == q) { // 返回数值
@@ -215,7 +217,7 @@ uint32_t eval(int p, int q) {
     assert(tok.type == TK_NUM || tok.type == TK_REG);
 
     // 数值
-    if (tok.type == TK_NUM) return strtol(tok.str, NULL, 0);
+    if (tok.type == TK_NUM) return strtoul(tok.str, NULL, 0);
 
     // 寄存器
     bool success = false;
@@ -226,13 +228,16 @@ uint32_t eval(int p, int q) {
     return eval(p + 1, q - 1);
   } else { // 运算
     int op = find_top_operator(p, q);
-    uint32_t val2 = eval(op + 1, q);
+    int32_t val2 = eval(op + 1, q);
 
-    if (tokens[op].type == TK_DEREF) {
-      return *guest_to_host(val2);
+    switch (tokens[op].type) {
+      case TK_DEREF:
+        return *guest_to_host(val2);
+      case TK_NEG:
+        return -val2;
     }
 
-    uint32_t val1 = eval(p, op - 1);
+    int32_t val1 = eval(p, op - 1);
 
     switch (tokens[op].type) {
       case TK_PLUS:
@@ -255,21 +260,27 @@ uint32_t eval(int p, int q) {
   }
 }
 
-word_t expr(char *e, bool *success) {
+int32_t expr(char *e, bool *success) {
   if (!make_token(e)) {
     *success = false;
     return 0;
   }
 
   for (int i = 0; i < nr_token; i++) {
-    if (tokens[i].type == TK_TIME && (i == 0 || tokens[i - 1].type > 256)) {
-      tokens[i].type = TK_DEREF;
+    if ((i == 0 || tokens[i - 1].type > 256)) {
+      switch (tokens[i].type) {
+        case TK_TIME:
+          tokens[i].type = TK_DEREF;
+          break;
+        case TK_MIN:
+          tokens[i].type = TK_NEG;
+          break;
+      }
     }
   }
 
-  printf("%s = ", e);
-  uint32_t result = eval(0, nr_token - 1);
-  printf("0x%02x\n", result);
+  int32_t result = eval(0, nr_token - 1);
+  *success = true;
 
   return result;
 }

@@ -45,7 +45,8 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 
   stop = comp_wp();
 
-  if (stop) {
+  // 这里需要多判断END情况, 否则会覆盖程序状态
+  if (nemu_state.state != NEMU_END && stop) {
     nemu_state.state = NEMU_STOP;
   }
 #endif

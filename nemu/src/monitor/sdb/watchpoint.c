@@ -14,6 +14,7 @@
 ***************************************************************************************/
 
 #include "sdb.h"
+#include <isa.h>
 
 #define NR_WP 32
 
@@ -34,7 +35,7 @@ void init_wp_pool() {
 // 在头部新增节点
 WP *new_wp() {
   if (free_ == NULL) {
-    assert(0);
+    assert(0 && "内存池不足");
   }
 
   // 从空闲链表中取出一个节点
@@ -52,7 +53,7 @@ void free_wp(WP *wp) {
   if (wp == NULL || head == NULL) {
     assert(0);
   }
-
+  free(wp->expr);
   if (head == wp) {
     // 如果头节点就是wp, 直接删除
     head = head->next;
@@ -78,28 +79,31 @@ bool comp_wp() {
 
   WP *wp = head;
   bool success = false;
-
+  bool triggered = false;
   while (wp) {
     success = true;
     word_t new_val = expr(wp->expr, &success);
     assert(success);
 
     if (wp->last_val != new_val) {
-      printf("Trigger watchpoint #%d:\n Old value: 0x%02x \n New value: 0x%02x\n", wp->NO, wp->last_val, new_val);
+      printf("Trigger watchpoint #%d:\n", wp->NO);
+      printf("PC: 0x%02x \n", cpu.pc);
+      printf("Old value: 0x%02x \n", wp->last_val);
+      printf("New value: 0x%02x\n", new_val);
       wp->last_val = new_val;
-      return true;
+      triggered = true;
     }
     wp = wp->next;
   }
 
-  return false;
+  return triggered;
 }
 
 // 查询监视点
 void info_wp() {
   WP *wp = head;
   if (wp == NULL) {
-    printf("No watchpoints.\n");
+    printf("No watchpoints\n");
     return;
   }
   printf("Num\tExpr\t\tLast Value\n");
@@ -116,7 +120,7 @@ void delete_wp(int no) {
   while (wp) {
     if (wp->NO == no) {
       free_wp(wp);
-      printf("Deleted watchpoint %d\n", no);
+      printf("Deleted watchpoint: %d\n", no);
       return;
     }
     wp = wp->next;

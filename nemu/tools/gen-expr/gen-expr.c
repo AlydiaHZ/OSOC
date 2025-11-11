@@ -27,7 +27,8 @@
 // this should be enough
 static char buf[BUF_SIZE] = {};
 static char code_buf[BUF_SIZE + 128] = {}; // a little larger than `buf`
-int buf_p = 0;
+int buf_p = 0; // 缓冲指针
+int first_gen = 0; // 防止生成单独数字
 static char *code_format =
   "#include <stdio.h>\n"
   "int main() { "
@@ -56,7 +57,7 @@ void gen_str(const char *s) {
 // 生成随机数
 void gen_num() {
   char num_str[32];
-  sprintf(num_str, "(unsigned)%u", rand() % MAX_NUM);
+  sprintf(num_str, "%u", rand() % MAX_NUM);
   gen_str(num_str);
 }
 
@@ -67,20 +68,28 @@ void gen_rand_op() {
 }
 
 static void gen_rand_expr() {
-  switch (choose(3)) {
-    case 0:
-      gen_num();
-      break;
-    case 1:
-      gen('(');
-      gen_rand_expr();
-      gen(')');
-      break;
-    default:
-      gen_rand_expr();
-      gen_rand_op();
-      gen_rand_expr();
-      break;
+  if (buf_p > 20) {
+    gen_num();
+    return;
+  }
+
+  uint32_t ran = choose(10);
+
+  if (first_gen) {
+    first_gen = 0;
+    ran = 8;
+  }
+
+  if (ran < 7) {
+    gen_num();
+  } else if (ran > 7) {
+    gen_rand_expr();
+    gen_rand_op();
+    gen_rand_expr();
+  } else {
+    gen('(');
+    gen_rand_expr();
+    gen(')');
   }
 }
 
@@ -94,7 +103,9 @@ int main(int argc, char *argv[]) {
   int i;
   for (i = 0; i < loop; i++) {
     buf_p = 0;
+    first_gen = 1;
     gen_rand_expr();
+    first_gen = 0;
 
     sprintf(code_buf, code_format, buf);
 
@@ -103,8 +114,11 @@ int main(int argc, char *argv[]) {
     fputs(code_buf, fp);
     fclose(fp);
 
-    int ret = system("gcc /tmp/.code.c -o /tmp/.expr");
-    if (ret != 0) continue;
+    int ret = system("gcc -Werror /tmp/.code.c -o/tmp/.expr");
+    if (ret != 0) {
+      i--;
+      continue;
+    }
 
     fp = popen("/tmp/.expr", "r");
     assert(fp != NULL);
