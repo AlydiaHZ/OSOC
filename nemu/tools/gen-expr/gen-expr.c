@@ -68,6 +68,7 @@ void gen_rand_op() {
 }
 
 static void gen_rand_expr() {
+  // 限制表达式长度
   if (buf_p > 20) {
     gen_num();
     return;
@@ -75,11 +76,13 @@ static void gen_rand_expr() {
 
   uint32_t ran = choose(10);
 
+  // 首次强制生成表达式
   if (first_gen) {
     first_gen = 0;
     ran = 8;
   }
 
+  // 减少生成括号概率
   if (ran < 7) {
     gen_num();
   } else if (ran > 7) {

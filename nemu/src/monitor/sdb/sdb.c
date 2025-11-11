@@ -106,12 +106,27 @@ static int cmd_p(char *args) {
   printf("result:\n0x%"
   PRIx32
   "\n%"
-  PRIu32
+  PRId32
   "\n", result, result);
   return 0;
 }
 
-static int cmd_t(char *argc) {
+static int cmd_t(char *args) {
+  if (args == NULL) {
+    puts("Unknown argument. Usage: t [N]");
+    return 1;
+  }
+  int num = atoi(args); // 测试数据数量
+  char cmd[512];  // 存命令字符串的缓冲区
+
+  // 拼接命令字符串
+  sprintf(cmd,
+          "/home/parallels/ysyx-workbench/nemu/tools/gen-expr/build/gen-expr"
+          " %d > "
+          "/home/parallels/ysyx-workbench/nemu/tools/gen-expr/build/input",
+          num);
+  int res = system(cmd);
+  assert(res == 0);
   FILE *fp = fopen("/home/parallels/ysyx-workbench/nemu/tools/gen-expr/build/input", "r");
   assert(fp != NULL);
 
@@ -135,10 +150,12 @@ static int cmd_t(char *argc) {
     if (answer != result) {
       wrong_cnt++;
       printf(ANSI_BG_YELLOW
-      "No.%d"ANSI_NONE"\n"
+      "No.%d"
+      ANSI_NONE
+      "\n"
       "expression: %s\n"
       "result: %d\n"
-      "answer: %u\n"
+      "answer: %d\n"
       "\n", i, expression, result, answer);
     }
   }
