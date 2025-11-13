@@ -218,7 +218,7 @@ static struct {
   {"info", "Print register[r] or watchpoint[w] status",           cmd_info},
   {"x",    "Scan memory",                                         cmd_x},
   {"p",    "Evaluate expression",                                 cmd_p},
-  {"t",    "Test watchpoint",                                     cmd_t},
+  {"t",    "Test expression",                                     cmd_t},
   {"w",    "Set watchpoint",                                      cmd_w},
   {"d",    "Delete watchpoint",                                   cmd_d},
 };
