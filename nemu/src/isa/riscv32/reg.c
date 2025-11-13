@@ -25,18 +25,18 @@ const char *regs[] = {
 
 void isa_reg_display() {
   for (int i = 0; i < 8; i++) {
+    const char *color = (i % 2 == 0) ? ANSI_BG_BLUE ANSI_FG_WHITE : ANSI_BG_CYAN ANSI_FG_BLACK;
+    printf("%s", color);
+
     for (int j = 0; j < 4; j++) {
       int idx = j * 8 + i;
-      printf("%-3s  0x%08"
-      PRIx32
-      "  %-10"
-      PRIu32
-        , regs[idx], gpr(idx), gpr(idx));
-      if (j < 3)
-        printf(" | ");
+      printf("%s%-3s%s  0x%08x", ANSI_FG_YELLOW, regs[idx], color, gpr(idx));
+      if (j < 3) printf(" | ");
     }
-    printf("\n");
+
+    printf("%s\n", ANSI_NONE);
   }
+
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {

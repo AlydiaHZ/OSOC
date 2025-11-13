@@ -103,11 +103,7 @@ static int cmd_p(char *args) {
   }
   bool success;
   int32_t result = expr(args, &success);
-  printf("result:\n0x%"
-  PRIx32
-  "\n%"
-  PRId32
-  "\n", result, result);
+  printf("result:\n0x%x\n", result);
   return 0;
 }
 
