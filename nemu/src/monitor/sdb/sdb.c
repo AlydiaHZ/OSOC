@@ -103,7 +103,7 @@ static int cmd_p(char *args) {
   }
   bool success;
   int32_t result = expr(args, &success);
-  printf("result:\n0x%x\n", result);
+  printf("result:\n0x%x\n%d\n", result, result);
   return 0;
 }
 

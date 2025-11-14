@@ -21,14 +21,28 @@
 #include <regex.h>
 #include <memory/paddr.h>
 
+/*
+<expr> ::= <decimal-number>
+| <hexadecimal-number>    # 以"0x"开头
+| <reg_name>              # 以"$"开头
+| "(" <expr> ")"
+| <expr> "+" <expr>
+| <expr> "-" <expr>
+| <expr> "*" <expr>
+| <expr> "/" <expr>
+| <expr> "==" <expr>
+| <expr> "!=" <expr>
+| <expr> "&&" <expr>
+| "*"<expr>              # 指针解引用
+| "-"<expr>              # 负数
+ */
+// 这里的排列顺序不能动!!
 enum {
   TK_REG,
-  TK_DEREF,
-  TK_NEG,
   TK_NUM,
-  TK_LEFT_PAR,
   TK_RIGHT_PAR,
   TK_NOTYPE = 256,
+  TK_LEFT_PAR,
   TK_PLUS,
   TK_MIN,
   TK_TIME,
@@ -36,6 +50,8 @@ enum {
   TK_EQ,
   TK_UNEQ,
   TK_AND,
+  TK_DEREF,
+  TK_NEG,
 };
 
 static struct rule {
@@ -181,9 +197,9 @@ int find_top_operator(uint8_t p, uint8_t q) {
 bool check_parentheses(int p, int q) {
   //  "(2 - 1)"             true
   //  "(4 + 3 * (2 - 1))"   true
-  //  "4 + 3 * (2 - 1)"     1.false, the whole expression is not surrounded by a matched pair of parentheses
-  //  "(4 + 3)) * ((2 - 1)" 2.false, bad expression
-  //  "(4 + 3) * (2 - 1)"   3.false, the leftmost TK_LEFT_PAR and the rightmost TK_RIGHT_PAR are not matched
+  //  "4 + 3 * (2 - 1)"     情况 1.false, the whole expression is not surrounded by a matched pair of parentheses
+  //  "(4 + 3)) * ((2 - 1)" 情况 2.false, bad expression
+  //  "(4 + 3) * (2 - 1)"   情况 3.false, the leftmost TK_LEFT_PAR and the rightmost TK_RIGHT_PAR are not matched
 
   // 情况 1 头尾不是括号
   if (tokens[p].type != TK_LEFT_PAR || tokens[q].type != TK_RIGHT_PAR) return false;
@@ -267,7 +283,7 @@ int32_t expr(char *e, bool *success) {
   }
 
   for (int i = 0; i < nr_token; i++) {
-    if ((i == 0 || tokens[i - 1].type > 256)) {
+    if ((i == 0 || tokens[i - 1].type > 256)) { // 需要左边不是表达式(查看24行的注释)
       switch (tokens[i].type) {
         case TK_TIME:
           tokens[i].type = TK_DEREF;
