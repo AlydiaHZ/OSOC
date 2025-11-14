@@ -3,8 +3,14 @@ module top(
   input        clock,
                reset,
                io_btn,
-  output [7:0] io_hex_0,
-               io_hex_1
+  output [7:0] io_hexSeg_0,
+               io_hexSeg_1,
+               io_hexSeg_2,
+               io_hexSeg_3,
+               io_hexSeg_4,
+               io_hexSeg_5,
+               io_hexSeg_6,
+               io_hexSeg_7
 );
 
   wire [7:0] _lfsr_io_out;
@@ -16,11 +22,17 @@ module top(
   );
   segmentDecoder segs_0 (
     .io_b (_lfsr_io_out[3:0]),
-    .io_h (io_hex_0)
+    .io_h (io_hexSeg_0)
   );
   segmentDecoder segs_1 (
     .io_b (_lfsr_io_out[7:4]),
-    .io_h (io_hex_1)
+    .io_h (io_hexSeg_1)
   );
+  assign io_hexSeg_2 = 8'hFF;
+  assign io_hexSeg_3 = 8'hFF;
+  assign io_hexSeg_4 = 8'hFF;
+  assign io_hexSeg_5 = 8'hFF;
+  assign io_hexSeg_6 = 8'hFF;
+  assign io_hexSeg_7 = 8'hFF;
 endmodule
 

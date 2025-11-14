@@ -5,20 +5,40 @@ module top(
   input  [3:0] io_A,
                io_B,
   input  [2:0] io_sel,
-  output [3:0] io_result,
   output       io_zero,
                io_carry,
-               io_overflow
+               io_overflow,
+  output [7:0] io_hexSeg_0,
+               io_hexSeg_1,
+               io_hexSeg_2,
+               io_hexSeg_3,
+               io_hexSeg_4,
+               io_hexSeg_5,
+               io_hexSeg_6,
+               io_hexSeg_7
 );
 
+  wire [3:0] _simpleALU_io_result;
+  segmentDecoder segs_0 (
+    .io_b
+      (_simpleALU_io_result[3] ? ~(_simpleALU_io_result - 4'h1) : _simpleALU_io_result),
+    .io_h (io_hexSeg_0)
+  );
   simpleALU simpleALU (
     .io_A        (io_A),
     .io_B        (io_B),
     .io_sel      (io_sel),
-    .io_result   (io_result),
+    .io_result   (_simpleALU_io_result),
     .io_zero     (io_zero),
     .io_carry    (io_carry),
     .io_overflow (io_overflow)
   );
+  assign io_hexSeg_1 = {6'h3F, ~(_simpleALU_io_result[3]), 1'h1};
+  assign io_hexSeg_2 = 8'hFF;
+  assign io_hexSeg_3 = 8'hFF;
+  assign io_hexSeg_4 = 8'hFF;
+  assign io_hexSeg_5 = 8'hFF;
+  assign io_hexSeg_6 = 8'hFF;
+  assign io_hexSeg_7 = 8'hFF;
 endmodule
 

@@ -9,18 +9,14 @@ module simpleALU(
                io_overflow
 );
 
-  wire [4:0] _GEN = {io_A[3], io_A};
-  wire [4:0] _GEN_0 = {io_B[3], io_B};
-  wire [4:0] addRes = _GEN + _GEN_0;
-  wire [4:0] subRes = _GEN - _GEN_0;
   wire       _io_overflow_T_1 = io_sel == 3'h1;
   reg  [3:0] casez_tmp;
   always_comb begin
     casez (io_sel)
       3'b000:
-        casez_tmp = addRes[3:0];
+        casez_tmp = io_A + io_B;
       3'b001:
-        casez_tmp = subRes[3:0];
+        casez_tmp = io_A - io_B;
       3'b010:
         casez_tmp = ~io_A;
       3'b011:
@@ -35,13 +31,18 @@ module simpleALU(
         casez_tmp = {3'h0, io_A == io_B};
     endcase
   end // always_comb
+  wire [4:0] _GEN = {1'h0, io_A};
+  wire [4:0] _GEN_0 = {1'h0, io_B};
+  wire [4:0] addResU = _GEN + _GEN_0;
+  wire [4:0] subResU = _GEN - _GEN_0;
+  wire       _subOverflow_T_1 = casez_tmp[3] != io_A[3];
   wire       _io_overflow_T = io_sel == 3'h0;
   assign io_result = casez_tmp;
   assign io_zero = casez_tmp == 4'h0;
-  assign io_carry = _io_overflow_T ? addRes[4] : _io_overflow_T_1 & subRes[4];
+  assign io_carry = _io_overflow_T ? addResU[4] : _io_overflow_T_1 & subResU[4];
   assign io_overflow =
     _io_overflow_T
-      ? io_A[3] == io_B[3] & addRes[3] != io_A[3]
-      : _io_overflow_T_1 & io_A[3] != io_B[3] & subRes[3] != io_A[3];
+      ? io_A[3] == io_B[3] & _subOverflow_T_1
+      : _io_overflow_T_1 & io_A[3] != io_B[3] & _subOverflow_T_1;
 endmodule
 
