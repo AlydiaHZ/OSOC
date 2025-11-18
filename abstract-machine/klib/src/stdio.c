@@ -38,6 +38,20 @@ static void out_dec(char **out, int *cnt, int d) {
   while (i--) out_char(out, cnt, buf[i]);
 }
 
+// 十六进制
+static void out_hex(char **out, int *cnt, unsigned d) {
+  char buf[32];
+  int i = 0;
+  const char *hex = "0123456789abcdef";
+
+  do {
+    buf[i++] = hex[v & 0xf];
+    x >>= 4;
+  } while (d);
+
+  while (i--) out_char(out, cnt, buf[i]);
+}
+
 int printf(const char *fmt, ...) {
   panic("Not implemented");
 }
@@ -54,16 +68,19 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
     fmt++;
     switch (*fmt) {
       case 's': {
-        const char *s = va_arg(ap,
-        const char *);
+        const char *s = va_arg(ap, const char *);
         if (!s) s = "(null)";
         out_str(&cur, &cnt, s);
         break;
       }
       case 'd': {
-        int d = va_arg(ap,
-        int);
+        int d = va_arg(ap, int);
         out_dec(&cur, &cnt, d);
+        break;
+      }
+      case 'x': {
+        unsigned d = va_arg(ap, unsigned);
+        out_hex(&cur, &cnt, d);
         break;
       }
       default:
