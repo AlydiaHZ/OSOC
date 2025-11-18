@@ -9,21 +9,12 @@ module top(
                 io_hex_3
 );
 
-  segment segs_0 (
-    .io_b (io_data[3:0]),
-    .io_h (io_hex_0)
-  );
-  segment segs_1 (
-    .io_b (io_data[7:4]),
-    .io_h (io_hex_1)
-  );
-  segment segs_2 (
-    .io_b (io_data[11:8]),
-    .io_h (io_hex_2)
-  );
-  segment segs_3 (
-    .io_b (io_data[15:12]),
-    .io_h (io_hex_3)
+  segment decoder (
+    .io_data  (io_data),
+    .io_hex_0 (io_hex_0),
+    .io_hex_1 (io_hex_1),
+    .io_hex_2 (io_hex_2),
+    .io_hex_3 (io_hex_3)
   );
 endmodule
 

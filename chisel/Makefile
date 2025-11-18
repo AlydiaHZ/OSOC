@@ -1,14 +1,15 @@
+MODULENAME?=projectn.
+TOPNAME?=sCPU
+
 BUILD_DIR=$(NPC_HOME)/vsrc
 
-TOPNAME=sCPU
-
 test:
-	./mill -i main.test.testOnly $(TOPNAME).$(TOPNAME)Spec
+	./mill -i main.test.testOnly $(MODULENAME)$(TOPNAME).$(TOPNAME)Spec
 
 verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(BUILD_DIR)
-	./mill -i main.runMain $(TOPNAME).$(TOPNAME)Elaborate
+	./mill -i main.runMain $(MODULENAME).$(TOPNAME).$(TOPNAME)Elaborate
 
 help:
 	./mill -i main.runMain Elaborate --help

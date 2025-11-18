@@ -1,7 +1,7 @@
 package sCPU
 
 import chisel3._
-import segment.segmentDecoder
+import projectn.segment
 
 class top extends Module {
   val io = IO(new Bundle {
@@ -9,7 +9,7 @@ class top extends Module {
   })
 
   val sCPU = Module(new sCPU)
-  val segs = Seq.fill(2)(Module(new segmentDecoder))
+  val segs = Seq.fill(2)(Module(new segment.segmentDecoder))
 
   segs.head.io.b := sCPU.io.result(3, 0)
   segs(1).io.b   := sCPU.io.result(7, 4)
