@@ -10,7 +10,7 @@ object LFSRElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/projectn/LFSR",
+    "../npc/vsrc/LFSR",
     "--strip-debug-info",
     "-lower-memories"
   )

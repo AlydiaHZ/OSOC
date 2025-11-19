@@ -10,7 +10,7 @@ object PS2Elaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/projectn/PS2",
+    "../npc/vsrc/PS2",
     "--strip-debug-info",
     "-lower-memories"
   )

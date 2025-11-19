@@ -1,6 +1,6 @@
 # 如果要跑 projectn 的实验内容, 请在下方加上 projectn.
 MODULENAME?=
-TOPNAME?=minirv
+TOPNAME?=npc
 
 BUILD_DIR=$(NPC_HOME)/vsrc
 

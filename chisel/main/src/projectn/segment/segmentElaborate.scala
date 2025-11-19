@@ -10,7 +10,7 @@ object segmentElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/projectn/segment",
+    "../npc/vsrc/segment",
     "--strip-debug-info",
     "-lower-memories"
   )

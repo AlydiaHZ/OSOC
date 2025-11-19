@@ -45,8 +45,8 @@ static void out_hex(char **out, int *cnt, unsigned d) {
   const char *hex = "0123456789abcdef";
 
   do {
-    buf[i++] = hex[v & 0xf];
-    x >>= 4;
+    buf[i++] = hex[d & 0xf];
+    d >>= 4;
   } while (d);
 
   while (i--) out_char(out, cnt, buf[i]);
