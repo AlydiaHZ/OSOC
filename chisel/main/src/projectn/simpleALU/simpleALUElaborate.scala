@@ -10,7 +10,7 @@ object simpleALUElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/simpleALU",
+    "../npc/vsrc/projectn/projectn/simpleALU",
     "--strip-debug-info",
     "-lower-memories"
   )

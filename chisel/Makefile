@@ -1,5 +1,6 @@
-MODULENAME?=projectn.
-TOPNAME?=sCPU
+# 如果要跑 projectn 的实验内容, 请在下方加上 projectn.
+MODULENAME?=
+TOPNAME?=minirv
 
 BUILD_DIR=$(NPC_HOME)/vsrc
 
@@ -9,7 +10,7 @@ test:
 verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(BUILD_DIR)
-	./mill -i main.runMain $(MODULENAME).$(TOPNAME).$(TOPNAME)Elaborate
+	./mill -i main.runMain $(MODULENAME)$(TOPNAME).$(TOPNAME)Elaborate
 
 help:
 	./mill -i main.runMain Elaborate --help

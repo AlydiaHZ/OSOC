@@ -10,7 +10,7 @@ object selectorElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/selector",
+    "../npc/vsrc/projectn/selector",
     "--strip-debug-info",
     "-lower-memories"
   )

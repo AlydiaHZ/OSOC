@@ -10,7 +10,7 @@ object VGAElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/VGA",
+    "../npc/vsrc/projectn/VGA",
     "--strip-debug-info",
     "-lower-memories"
   )

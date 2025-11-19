@@ -10,7 +10,7 @@ object decoderElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/decoder",
+    "../npc/vsrc/projectn/decoder",
     "--strip-debug-info",
     "-lower-memories"
   )

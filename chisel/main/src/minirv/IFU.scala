@@ -1,5 +1,0 @@
-package minirv
-
-class IFU {
-
-}

@@ -10,7 +10,7 @@ object sCPUElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/sCPU",
+    "../npc/vsrc/projectn/sCPU",
     "--strip-debug-info",
     "-lower-memories"
   )

@@ -10,7 +10,7 @@ object barrelShifterElaborate extends App {
     "--disable-all-randomization",
     "--split-verilog",
     "-o",
-    "../npc/vsrc/barrelShifter",
+    "../npc/vsrc/projectn/barrelShifter",
     "--strip-debug-info",
     "-lower-memories"
   )
