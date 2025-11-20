@@ -1,9 +1,10 @@
 #include "Vtop.h"
 #include "verilated_fst_c.h"
-#include <csignal>
-#include <stdio.h>
 #include <common.h>
+#include "memory/paddr.h"
+#ifdef CONFIG_NVBOARD
 #include <nvboard.h>
+#endif
 
 static VerilatedContext *contextp = NULL;
 static Vtop *top = NULL;
@@ -30,12 +31,15 @@ void sim_reset(int n) {
 }
 
 void sim_start() {
-  sim_reset(10);
+//  sim_reset(10);
   while (1) {
 #ifdef CONFIG_NVBOARD
     nvboard_update();
 #endif
+    printf("%x\n", paddr_read(0x80000000, 4));
     single_cycle();
+    printf("%x\n", paddr_read(0x80000000, 4));
+    break;
   }
 }
 
@@ -68,7 +72,10 @@ int main(int argc, char **argv) {
   nvboard_init();
 #endif
 
-  // 开始仿真
+  // 初始化内存
+  init_mem();
+
+  puts(ANSI_FG_BLUE "===== SIMULATION START =====" ANSI_NONE);
   sim_start();
 
   // 结束仿真

@@ -15,7 +15,6 @@ VERILATOR_CFLAGS += --x-initial fast
 VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += -output-split 15000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
-#VERILATOR_CFLAGS += --coverage
 
 BUILD_DIR = ./build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
@@ -24,18 +23,22 @@ INC_PATH += $(NPC_HOME)/include
 
 $(shell mkdir -p $(BUILD_DIR))
 
+ifeq ($(CONFIG_NVBOARD), y)
+# rules for NVBoard
+include $(NVBOARD_HOME)/scripts/nvboard.mk
+
 # constraint file
 SRC_AUTO_BIND = $(abspath $(BUILD_DIR)/$(TOPNAME)_auto_bind.cpp)
 $(SRC_AUTO_BIND): $(NXDC_FILES)
 	python3 $(NVBOARD_HOME)/scripts/auto_pin_bind.py $^ $@
 
+CSRCS += $(SRC_AUTO_BIND)
+endif
+
 # project source
 VSRCS = $(shell cat ./vsrc/$(TOPNAME)/filelist.f | sed 's|^|./vsrc/$(TOPNAME)/|' | xargs realpath)
 CSRCS = $(shell find $(abspath ./csrc) -name "*.cpp")
-CSRCS += $(SRC_AUTO_BIND)
 
-# rules for NVBoard
-include $(NVBOARD_HOME)/scripts/nvboard.mk
 
 # Include rules for menuconfig
 include $(NPC_HOME)/scripts/config.mk
