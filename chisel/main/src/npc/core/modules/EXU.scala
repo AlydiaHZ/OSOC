@@ -4,27 +4,38 @@ import chisel3._
 import chisel3.util._
 import npc.core.regfile._
 
-class EXU extends Module {
+class EXUInput extends Bundle {
   val flags = IO(Flipped(new IDUFlags))
-  val in    = IO(Flipped(new RegisterFileOutput))
+  val reg   = Flipped(new RegisterFileOutput)
   val pc    = IO(Input(UInt(32.W)))
   val imm   = IO(Input(UInt(32.W)))
-  val out   = IO(new Bundle {
-    val aluOut   = Output(UInt(32.W)) // 寄存器数据
-    val pcSel    = Output(Bool())
-    val pcTarget = Output(UInt(32.W))
+}
 
-    val memAddr  = Output(UInt(32.W))
-    val memData  = Output(UInt(32.W))
-    val memWrite = Output(Bool())
-  })
+class EXUOutput extends Bundle {
+  val aluOut   = Output(UInt(32.W)) // 寄存器数据
+  val pcSel    = Output(Bool())     // 1: 跳转执行, 0: 顺序执行
+  val pcTarget = Output(UInt(32.W)) // 动态 pc
 
+  val memAddr  = Output(UInt(32.W))
+  val memData  = Output(UInt(32.W))
+  val memWrite = Output(Bool()) // 1: 访问内存, 0: 访问寄存器
+  val memRead  = Output(Bool())
+  val memLen   = Output(UInt(2.W))
+  val memSign  = Output(UInt(2.W))
+
+  val illegal = Output(Bool())
+}
+
+class EXU extends Module {
+  val in  = IO(new EXUInput)
+  val out = IO(new EXUOutput)
+
+  val flags  = in.flags
+  val imm    = in.imm
   val funct7 = flags.aluOp(9, 3)
   val funct3 = flags.aluOp(2, 0)
-  val src1R  = in.src1R
-  val src2R  = in.src2R
-  val src1Rs = in.src1R.asSInt
-  val src2Rs = in.src2R.asSInt
+  val src1R  = in.reg.src1R
+  val src2R  = in.reg.src2R
 
   // 操作数选择
   // 对于 AUIPC: opA = pc, opB = imm
@@ -32,8 +43,8 @@ class EXU extends Module {
   val opA = Wire(UInt(32.W))
   val opB = Wire(UInt(32.W))
 
-  opA := Mux(flags.isAuipc, pc, src1R)
-  opB := Mux(flags.isOP_IMM || flags.isLoad || flags.isJalr, imm.asSInt, src2R)
+  opA := Mux(flags.isAuipc, in.pc, src1R)
+  opB := Mux(flags.isOP_IMM || flags.isLoad || flags.isJalr, in.imm.asSInt, src2R)
 
   val opA_s = opA.asSInt
   val opB_s = opA.asSInt
@@ -43,43 +54,32 @@ class EXU extends Module {
 
   // ALU
   when(flags.isLui) {
-    aluRes := imm // lui
+    aluRes := in.imm; printf(p"lui $imm") // lui
   }.elsewhen(flags.isAuipc) {
-    aluRes := pc + imm // auipc
+    aluRes := in.pc + imm; printf(p"auipc $in.pc $imm") // auipc
   }.elsewhen(flags.isOP || flags.isOP_IMM) {
     switch(funct3) {
       is("b000".U) {
         when(funct7 === "b0100000".U) {
-          aluRes := (opA_s - opB_s).asUInt // sub
+          aluRes := (opA_s - opB_s).asUInt; printf(p"sub $opA_s - $opB_s") // sub
         }.elsewhen(funct7 === "b0000000".U) {
-          aluRes := (opA_s + opB_s).asUInt // add | addi
+          aluRes := (opA_s + opB_s).asUInt; printf(p"add $opA_s + $opB_s") // add | addi
         }
       }
-      is("b001".U) {
-        aluRes := (opA << opB(4, 0)) // sll / slli
-      }
-      is("b010".U) {
-        aluRes := (opA_s < opB_s).asUInt // slt / slti
-      }
-      is("b011".U) {
-        aluRes := (opA < opB).asUInt // sltu / sltiu
-      }
-      is("b100".U) {
-        aluRes := opA ^ opB // xor / xori
-      }
+      is("b001".U) { aluRes := (opA << opB(4, 0)); printf(p"sll $opA << ${opB(4, 0)}") } // sll | slli
+      is("b010".U) { aluRes := (opA_s < opB_s).asUInt; printf(p"slt $opA < ${opB(4, 0).asUInt}") } // slt | slti
+      is("b011".U) { aluRes := (opA < opB).asUInt; printf(p"sltu $opA < $opB") } // sltu | sltiu
+      is("b100".U) { aluRes := opA ^ opB; printf(p"xor $opA ^ $opB") } // xor | xori
       is("b101".U) {
         when(funct7 === "b0000000".U) {
-          aluRes := (opA >> shamt) // srl | srli
+          aluRes := (opA >> shamt); printf(p"srl $opA >> $shamt") // srl | srli
         }.elsewhen(funct7 === "b0100000".U) {
-          aluRes := (opA_s >> shamt).asUInt // sra | srai
+          aluRes := (opA_s >> shamt).asUInt; printf(p"sra $opA_s >> $shamt") // sra | srai
         }
       }
-      is("b110".U) {
-        aluRes := opA | opB // or / ori
-      }
-      is("b111".U) {
-        aluRes := opA & opB // and / andi
-      }
+      is("b110".U) { aluRes := opA | opB; printf(p"or $opA | $opB") } // or | ori
+      is("b111".U) { aluRes := opA & opB; printf(p"and $opA & $opB") } // and | andi
+
     }
   }.otherwise {
     aluRes := 0.U
@@ -89,45 +89,68 @@ class EXU extends Module {
   val brTaken = WireDefault(false.B)
 
   switch(flags.brType) {
-    is("b000".U) {
-      brTaken := src1R === src2R // beq
-    }
-    is("b001".U) {
-      brTaken := src1R === src2R // bne
-    }
-    is("b100".U) {
-      brTaken := src1Rs < src2Rs // blt
-    }
-    is("b101".U) {
-      brTaken := src1Rs >= src2Rs // bge
-    }
-    is("b110".U) {
-      brTaken := src1R < src2R // bltu
-    }
-    is("b111".U) {
-      brTaken := src1R >= src2R // bgeu
-    }
+    is("b000".U) { brTaken := opA === opB; printf(p"beq $opA $opB") } // beq
+    is("b001".U) { brTaken := opA =/= opB; printf(p"bne $opA $opB") } // bne
+    is("b100".U) { brTaken := opA_s < opB_s; printf(p"blt $opA $opB") } // blt
+    is("b101".U) { brTaken := opA_s >= opB_s; printf(p"bge $opA $opB") } // bge
+    is("b110".U) { brTaken := opA < opB; printf(p"bltu $opA $opB") } // bltu
+    is("b111".U) { brTaken := opA >= opB; printf(p"bgeu $opA $opB") } // bgeu
   }
 
   val brTarget = Wire(UInt(32.W))
   when(flags.isJal) {
-    brTarget := pc + imm // jal
+    brTarget := in.pc + imm; printf(p"jal $in.pc $imm") // jal
   }.elsewhen(flags.isJalr) {
-    brTarget := ((src1R + imm) & (~1.U(1.W)).asUInt) // jalr
+    brTarget := ((src1R + imm) & (~1.U(1.W)).asUInt); printf(p"jalr $src1R $imm") // jalr
   }.otherwise {
-    brTarget := pc + imm // BRANCH
+    brTarget := in.pc + imm // BRANCH
   }
 
   // 内存
-  val memAddr  = src1R + imm.asSInt
-  val memWdata = src2R
+  val memLen  = 0.U(2.W)
+  val memSign = false.B
 
-  // 写存
   when(flags.isStore) {
     switch(funct3) {
-      is("b000".U) {}
-      is("b001".U) {}
-      is("b010".U) {}
+      is("b000".U) { memLen := 0.U } // sb
+      is("b001".U) { memLen := 1.U } // sh
+      is("b010".U) { memLen := 2.U } // sw
     }
   }
+
+  when(flags.isLoad) {
+    switch(funct3) {
+      is("b000".U) { memLen := 0.U; memSign := true.B } // lb
+      is("b001".U) { memLen := 1.U; memSign := true.B } // lh
+      is("b010".U) { memLen := 2.U; memSign := true.B } // lw
+      is("b100".U) { memLen := 0.U; memSign := false.B } // lbu
+      is("b101".U) { memLen := 1.U; memSign := false.B } // lhu
+    }
+  }
+
+  val illegal =
+    flags.isLoad ||
+      flags.isStore ||
+      flags.isBranch ||
+      flags.isJal ||
+      flags.isJalr ||
+      flags.isAuipc ||
+      flags.isLui ||
+      flags.isOP_IMM ||
+      flags.isOP ||
+      flags.isSystem
+
+  // 输出
+  out.aluOut   := aluRes
+  out.pcSel    := brTaken
+  out.pcTarget := brTarget
+
+  out.memAddr  := src1R + imm.asSInt
+  out.memData  := src2R
+  out.memLen   := memLen
+  out.memWrite := flags.isStore
+  out.memRead  := flags.isLoad
+  out.memSign  := memSign
+
+  out.illegal := illegal
 }
