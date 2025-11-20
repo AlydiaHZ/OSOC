@@ -3,7 +3,7 @@ package npc.io
 import chisel3._
 import chisel3.util._
 
-class Memory extends BlackBox with HasBlackBoxInline {
+class DataMemory extends BlackBox with HasBlackBoxInline {
   val io = IO(new Bundle {
     val clock = Input(Clock())
     val reset = Input(Bool())
@@ -18,8 +18,8 @@ class Memory extends BlackBox with HasBlackBoxInline {
   })
 
   setInline(
-    "MemoryIO.sv",
-    """|module MemoryIO(
+    "DataMemory.sv",
+    """|module DataMemory(
        |  input         clock,
        |  input         reset,
        |  input  [31:0] raddr,

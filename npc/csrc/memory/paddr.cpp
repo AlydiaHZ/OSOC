@@ -10,21 +10,28 @@ uint8_t *guest_to_host(uint32_t paddr) {
 
 static uint32_t pmem_read(paddr_t addr, int len) {
   uint32_t ret = host_read(guest_to_host(addr), len);
+//  printf("reading memory[0x%08x] = 0x%08x\n", addr, ret);
   return ret;
 }
 
 static void pmem_write(paddr_t addr, int len, word_t data) {
   host_write(guest_to_host(addr), len, data);
+//  printf("writing memory[0x%08x] = 0x%08x\n", addr, data);
 }
 
 static void out_of_bound(paddr_t addr) {
-  printf("address = "
+  printf(ANSI_FG_RED
+  "address = "
   FMT_PADDR
   " is out of bound of pmem ["
   FMT_PADDR
   ", "
-  FMT_PADDR,
+  FMT_PADDR
+  "]"
+  ANSI_NONE
+  "\n",
     addr, PMEM_LEFT, PMEM_RIGHT);
+//  assert(0);
 }
 
 uint32_t paddr_read(paddr_t addr, int len) {
@@ -41,10 +48,21 @@ void paddr_write(paddr_t addr, int len, word_t data) {
   out_of_bound(addr);
 }
 
+static const uint32_t img[] = {
+  0x00000297,  // auipc t0,0
+  0x00028823,  // sb  zero,16(t0)
+  0x0102c503,  // lbu a0,16(t0)
+  0x00100073,  // ebreak (used as nemu_trap)
+  0xdeadbeef,  // some data
+};
+
 void init_mem() {
+  puts(ANSI_FG_BLUE "=====    INIT MEMORY   =====" ANSI_NONE);
   memset(pmem, 0, CONFIG_MSIZE);
+  memcpy(guest_to_host(RESET_VECTOR), img, sizeof(img));
 }
 
+// DPI-C
 extern "C" {
 word_t paddr_read_dpi(paddr_t addr, int len) { return paddr_read(addr, len); }
 void paddr_write_dpi(paddr_t addr, int len, word_t data) { paddr_write(addr, len, data); }
