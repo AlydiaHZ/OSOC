@@ -1,8 +1,6 @@
 #include "Vtop.h"
 #include "verilated_fst_c.h"
-#include <common.h>
-#include "memory/paddr.h"
-#include "register/register.h"
+#include "main.h"
 
 #ifdef CONFIG_NVBOARD
 #include <nvboard.h>
@@ -22,6 +20,7 @@ static word_t timeCount = 0;
 void nvboard_bind_all_pins(Vtop * top);
 #endif
 
+// npc 内部寄存器组
 VlUnpacked<IData, 32> gpr;
 
 void exec_once() {
@@ -43,13 +42,16 @@ void sim_exec(uint64_t n) {
   for (; n > 0; n--) {
     exec_once();
     gpr = top->rootp->top__DOT__gpr__DOT__regFile_ext__DOT__Memory;
+    if (npc_state.state != NPC_RUNNING) break;
   }
 }
 
 void sim_start() {
   puts(ANSI_FG_BLUE "===== SIMULATION START =====" ANSI_NONE);
-  puts("inst\t\tPC\t\toperation");
-  sim_exec(20);
+  npc_state.state = NPC_RUNNING;
+//  puts("PC\t\tinst\t\toperation");
+  sim_exec(-1);
+  puts(ANSI_FG_BLUE "===== SIMULATION END   =====" ANSI_NONE);
   reg_display();
 }
 

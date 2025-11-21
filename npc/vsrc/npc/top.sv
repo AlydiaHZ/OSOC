@@ -39,20 +39,16 @@ module top(
   reg  [31:0] pc;
   always @(posedge clock) begin
     if (reset)
-      pc <= 32'h80000000;
+      pc <= 32'h0;
     else
       pc <= _EXU_out_pcSel ? _EXU_out_pcTarget : pc + 32'h4;
   end // always @(posedge)
   IFU IFU (
-    .clock     (clock),
-    .reset     (reset),
     .in_raddr  (pc),
     .in_reset  (reset),
     .out_rdata (_IFU_out_rdata)
   );
   IDU IDU (
-    .clock          (clock),
-    .reset          (reset),
     .in_rdata       (_IFU_out_rdata),
     .out_rs1        (_IDU_out_rs1),
     .out_rs2        (_IDU_out_rs2),
@@ -77,15 +73,13 @@ module top(
     .in_rs2    (_IDU_out_rs2),
     .in_rd     (_IDU_out_rd),
     .in_wen
-      (_IDU_flags_isOP | _IDU_flags_isOP_IMM | _IDU_flags_isLoad | _IDU_flags_isJal
-       | _IDU_flags_isJalr | _IDU_flags_isAuipc | _IDU_flags_isLui | _IDU_flags_isSystem),
+      (_IDU_flags_isOP | _IDU_flags_isOP_IMM | _IDU_flags_isLoad | _IDU_flags_isJalr
+       | _IDU_flags_isAuipc | _IDU_flags_isLui | _IDU_flags_isSystem),
     .in_wdata  (_IDU_flags_isLoad ? _LSU_out_memData : _EXU_out_aluOut),
     .out_src1R (_gpr_out_src1R),
     .out_src2R (_gpr_out_src2R)
   );
   EXU EXU (
-    .clock             (clock),
-    .reset             (reset),
     .in_flags_aluOp    (_IDU_flags_aluOp),
     .in_flags_brType   (_IDU_flags_brType),
     .in_flags_isLoad   (_IDU_flags_isLoad),
@@ -102,6 +96,7 @@ module top(
     .in_reg_src2R      (_gpr_out_src2R),
     .in_pc             (pc),
     .in_imm            (_IDU_out_imm),
+    .in_inst           (_IFU_out_rdata),
     .out_aluOut        (_EXU_out_aluOut),
     .out_pcSel         (_EXU_out_pcSel),
     .out_pcTarget      (_EXU_out_pcTarget),

@@ -3,8 +3,6 @@
 
 #include <common.h>
 
-extern VlUnpacked<IData, 32> gpr;
-
 void reg_display();
 
 #endif

@@ -29,7 +29,7 @@ module LSU(
   DataMemory dataMemory (
     .clock (clock),
     .reset (reset),
-    .addr  (in_memRead | in_memWrite ? in_memAddr : 32'h80000000),
+    .addr  (in_memRead | in_memWrite ? in_memAddr : 32'h0),
     .wdata (in_memData),
     .len   (in_memLen),
     .ren   (in_memRead),

@@ -13,6 +13,7 @@ verilog:
 	./mill -i main.runMain $(MODULENAME)$(TOPNAME).$(TOPNAME)Elaborate
 	@echo "DataMemory.sv" >> $(NPC_HOME)/vsrc/npc/filelist.f
 	@echo "InstMemory.sv" >> $(NPC_HOME)/vsrc/npc/filelist.f
+	@echo "SystemInterface.sv" >> $(NPC_HOME)/vsrc/npc/filelist.f
 
 help:
 	./mill -i main.runMain Elaborate --help

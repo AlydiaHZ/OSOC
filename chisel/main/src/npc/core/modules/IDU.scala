@@ -64,7 +64,6 @@ class IDU extends Module {
   flags.isLui    := (majorOpcode === "b01101".U)
 
   val imm = WireDefault(0.U(32.W))
-  printf(p"0x${Hexadecimal(inst)}\t")
   when(flags.isLoad || flags.isOP_IMM || flags.isJalr) {
     imm := immI
   }.elsewhen(flags.isStore) {

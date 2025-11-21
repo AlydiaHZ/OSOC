@@ -3,12 +3,15 @@ package npc.core.modules
 import chisel3._
 import chisel3.util._
 import npc.core.regfile._
+import npc.utils.Printer
+import npc.io.SystemInterface
 
 class EXUInput extends Bundle {
   val flags = Flipped(new IDUFlags)
   val reg   = Flipped(new RegisterFileOutput)
   val pc    = Input(UInt(32.W))
   val imm   = Input(UInt(32.W))
+  val inst  = Input(UInt(32.W))
 }
 
 class EXUMemOutput extends Bundle {
@@ -46,54 +49,69 @@ class EXU extends Module {
   val opA = Wire(UInt(32.W))
   val opB = Wire(UInt(32.W))
   opA := Mux(flags.isAuipc, in.pc, src1R)
-  opB := Mux(flags.isOP_IMM || flags.isLoad || flags.isJalr, imm, src2R)
+  opB := Mux(flags.isOP_IMM || flags.isLoad || flags.isJalr || flags.isAuipc, imm, src2R)
   val opA_s  = opA.asSInt
   val opB_s  = opB.asSInt
   val shamt  = opB(4, 0)
   val aluRes = WireDefault(0.U(32.W))
 
   // ALU
-  when(flags.isLui) {
-    aluRes := in.imm; printf(p"lui") // lui
-  }.elsewhen(flags.isAuipc) {
-    aluRes := in.pc + imm; printf(p"auipc") // auipc
-  }.elsewhen(flags.isOP || flags.isOP_IMM) {
+  Printer(p"0x${Hexadecimal(in.pc)}\t0x${Hexadecimal(in.inst)}\t")
+  when(flags.isLui) { aluRes := in.imm; Printer(p"lui") } // lui
+  when(flags.isAuipc) { aluRes := in.pc + imm; Printer(p"auipc") } // auipc
+  when(flags.isOP) {
     switch(funct3) {
       is("b000".U) {
         when(funct7 === "b0100000".U) {
-          aluRes := (opA_s - opB_s).asUInt; printf(p"sub") // sub
-        }.elsewhen(funct7 === "b0000000".U) {
-          aluRes := (opA_s + opB_s).asUInt; printf(p"add") // add | addi
+          aluRes := (opA_s - opB_s).asUInt; Printer(p"sub") // sub
+        }.otherwise {
+          aluRes := (opA_s + opB_s).asUInt; Printer(p"add") // add
         }
       }
-      is("b001".U) { aluRes := (opA << opB(4, 0)); printf(p"sll") } // sll | slli
-      is("b010".U) { aluRes := (opA_s < opB_s).asUInt; printf(p"slt") } // slt | slti
-      is("b011".U) { aluRes := (opA < opB).asUInt; printf(p"sltu") } // sltu | sltiu
-      is("b100".U) { aluRes := opA ^ opB; printf(p"xor") } // xor | xori
+      is("b001".U) { aluRes := (opA << opB(4, 0)); Printer(p"sll") } // sll
+      is("b010".U) { aluRes := (opA_s < opB_s).asUInt; Printer(p"slt") } // slt
+      is("b011".U) { aluRes := (opA < opB).asUInt; Printer(p"sltu") } // sltu
+      is("b100".U) { aluRes := opA ^ opB; Printer(p"xor") } // xor
       is("b101".U) {
         when(funct7 === "b0000000".U) {
-          aluRes := (opA >> shamt); printf(p"srl") // srl | srli
+          aluRes := (opA >> shamt); Printer(p"srl") // srl
         }.elsewhen(funct7 === "b0100000".U) {
-          aluRes := (opA_s >> shamt).asUInt; printf(p"sra") // sra | srai
+          aluRes := (opA_s >> shamt).asUInt; Printer(p"sra") // sra
         }
       }
-      is("b110".U) { aluRes := opA | opB; printf(p"or") } // or | ori
-      is("b111".U) { aluRes := opA & opB; printf(p"and") } // and | andi
+      is("b110".U) { aluRes := opA | opB; Printer(p"or") } // or
+      is("b111".U) { aluRes := opA & opB; Printer(p"and") } // and
     }
-  }.otherwise {
-    aluRes := 0.U
   }
-
+  when(flags.isOP_IMM) {
+    switch(funct3) {
+      is("b000".U) { aluRes := (opA_s + opB_s).asUInt; Printer(p"addi") } // addi
+      is("b001".U) { aluRes := (opA << shamt); Printer(p"slli") } // slli
+      is("b010".U) { aluRes := (opA_s < opB_s).asUInt; Printer(p"slti") } // slti
+      is("b011".U) { aluRes := (opA < opB).asUInt; Printer(p"sltiu") } // sltiu
+      is("b100".U) { aluRes := opA ^ opB; Printer(p"xori") } // xori
+      is("b101".U) {
+        val imm7 = in.inst(31, 25)
+        when(imm7 === "b0000000".U) {
+          aluRes := (opA >> shamt); Printer(p"srli") // srli
+        }.elsewhen(imm7 === "b0100000".U) {
+          aluRes := (opA_s >> shamt).asUInt; Printer(p"srai") // srai
+        }
+      }
+      is("b110".U) { aluRes := opA | opB; Printer(p"ori") } // ori
+      is("b111".U) { aluRes := opA & opB; Printer(p"andi") } // andi
+    }
+  }
   // 分支
   val brTaken = WireDefault(false.B)
   when(flags.isBranch) {
     switch(flags.brType) {
-      is("b000".U) { brTaken := opA === opB; printf(p"beq") } // beq
-      is("b001".U) { brTaken := opA =/= opB; printf(p"bne") } // bne
-      is("b100".U) { brTaken := opA_s < opB_s; printf(p"blt") } // blt
-      is("b101".U) { brTaken := opA_s >= opB_s; printf(p"bge") } // bge
-      is("b110".U) { brTaken := opA < opB; printf(p"bltu") } // bltu
-      is("b111".U) { brTaken := opA >= opB; printf(p"bgeu") } // bgeu
+      is("b000".U) { brTaken := opA === opB; Printer(p"beq") } // beq
+      is("b001".U) { brTaken := opA =/= opB; Printer(p"bne") } // bne
+      is("b100".U) { brTaken := opA_s < opB_s; Printer(p"blt") } // blt
+      is("b101".U) { brTaken := opA_s >= opB_s; Printer(p"bge") } // bge
+      is("b110".U) { brTaken := opA < opB; Printer(p"bltu") } // bltu
+      is("b111".U) { brTaken := opA >= opB; Printer(p"bgeu") } // bgeu
     }
   }
 
@@ -101,10 +119,12 @@ class EXU extends Module {
   val brTarget = Wire(UInt(32.W))
   when(flags.isJal) {
     brTaken  := true.B
-    brTarget := in.pc + imm; printf(p"jal") // jal
+    brTarget := in.pc + imm; Printer(p"jal") // jal
+    aluRes   := in.pc + 4.U
   }.elsewhen(flags.isJalr) {
     brTaken  := true.B
-    brTarget := ((src1R + imm) & "hfffffffe".U); printf(p"jalr") // jalr
+    brTarget := (src1R + imm) & "hfffffffe".U; Printer(p"jalr") // jalr
+    aluRes   := in.pc + 4.U
   }.otherwise {
     brTarget := in.pc + imm // BRANCH
   }
@@ -114,22 +134,28 @@ class EXU extends Module {
   val memSign = WireDefault(false.B)
   when(flags.isStore) {
     switch(funct3) {
-      is("b000".U) { memLen := 0.U; printf(p"sb") } // sb
-      is("b001".U) { memLen := 1.U; printf(p"sh") } // sh
-      is("b010".U) { memLen := 2.U; printf(p"sw") } // sw
+      is("b000".U) { memLen := 0.U; Printer(p"sb") } // sb
+      is("b001".U) { memLen := 1.U; Printer(p"sh") } // sh
+      is("b010".U) { memLen := 2.U; Printer(p"sw") } // sw
     }
   }
   when(flags.isLoad) {
     switch(funct3) {
-      is("b000".U) { memLen := 0.U; memSign := true.B; printf(p"lb") } // lb
-      is("b001".U) { memLen := 1.U; memSign := true.B; printf(p"lh") } // lh
-      is("b010".U) { memLen := 2.U; memSign := true.B; printf(p"lw") } // lw
-      is("b100".U) { memLen := 0.U; memSign := false.B; printf(p"lbu") } // lbu
-      is("b101".U) { memLen := 1.U; memSign := false.B; printf(p"lhu") } // lhu
+      is("b000".U) { memLen := 0.U; memSign := true.B; Printer(p"lb") } // lb
+      is("b001".U) { memLen := 1.U; memSign := true.B; Printer(p"lh") } // lh
+      is("b010".U) { memLen := 2.U; memSign := true.B; Printer(p"lw") } // lw
+      is("b100".U) { memLen := 0.U; memSign := false.B; Printer(p"lbu") } // lbu
+      is("b101".U) { memLen := 1.U; memSign := false.B; Printer(p"lhu") } // lhu
     }
   }
 
-  printf(p"\n")
+  val system = Module(new SystemInterface)
+  system.io.in := false.B
+  when(flags.isSystem) {
+    when(in.inst === "h00100073".U) { Printer(p"ebreak"); system.io.in := true.B }
+  }
+
+  Printer(p"\n")
 
   // 输出
   val illegal =
@@ -147,7 +173,7 @@ class EXU extends Module {
   out.aluOut   := aluRes
   out.pcSel    := brTaken
   out.pcTarget := brTarget
-  out.illegal  := illegal
+  out.illegal  := !illegal
 
   out.mem.memAddr  := (src1R.asSInt + imm.asSInt).asUInt
   out.mem.memData  := src2R

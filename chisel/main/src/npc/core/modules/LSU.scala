@@ -4,6 +4,7 @@ import chisel3._
 import chisel3.util._
 import chisel3.util.MuxLookup
 import npc.io.DataMemory
+import npc.utils.config
 
 class LSUOutput extends Bundle {
   val memData = Output(UInt(32.W))
@@ -16,7 +17,7 @@ class LSU extends Module {
   val dataMemory = Module(new DataMemory)
   dataMemory.io.clock := clock
   dataMemory.io.reset := reset
-  dataMemory.io.addr  := Mux(in.memRead || in.memWrite, in.memAddr, "h80000000".U)
+  dataMemory.io.addr  := Mux(in.memRead || in.memWrite, in.memAddr, config.CONFIG_MBASE)
   dataMemory.io.wdata := in.memData
   dataMemory.io.len   := in.memLen
   dataMemory.io.ren   := in.memRead

@@ -2,6 +2,7 @@ package npc.core.modules
 
 import chisel3._
 import npc.io.InstMemory
+import npc.utils.config
 
 class IFUInput extends Bundle {
   val raddr = Input(UInt(32.W))
@@ -17,10 +18,8 @@ class IFU extends Module {
   val out = IO(new IFUOutput)
 
   val instMemory = Module(new InstMemory)
-  val realAddr   = Mux(in.reset, "h80000000".U, in.raddr)
-
-  printf(p"0x${Hexadecimal(realAddr)}\t")
+  val realAddr   = Mux(in.reset, config.CONFIG_MBASE, in.raddr)
 
   instMemory.io.raddr := realAddr
-  out.rdata        := instMemory.io.rdata
+  out.rdata           := instMemory.io.rdata
 }

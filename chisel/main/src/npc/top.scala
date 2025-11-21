@@ -14,9 +14,7 @@ class top extends Module {
   })
 
   // pc 模块
-  val pc     = RegInit(config.CONFIG_MBASE)     // 当前 pc
-  val pcNext = WireDefault(config.CONFIG_MBASE) // 当前 pc
-  val pcSel  = WireDefault(false.B)             // 1: 跳转执行, 0: 顺序执行
+  val pc = RegInit(config.CONFIG_MBASE) // 当前 pc
 
   // 取指模块  IFU
   val IFU = Module(new IFU)
@@ -32,17 +30,16 @@ class top extends Module {
   gpr.in.rs1 := IDU.out.rs1
   gpr.in.rs2 := IDU.out.rs2
   gpr.in.rd  := IDU.out.rd
-  gpr.in.wen := IDU.flags.isOP || IDU.flags.isOP_IMM || IDU.flags.isLoad || IDU.flags.isJal || IDU.flags.isJalr || IDU.flags.isAuipc || IDU.flags.isLui || IDU.flags.isSystem
+  gpr.in.wen := IDU.flags.isOP || IDU.flags.isOP_IMM || IDU.flags.isLoad || IDU.flags.isJalr || IDU.flags.isAuipc || IDU.flags.isLui || IDU.flags.isSystem
 
   // 执行模块  EXU
   val EXU = Module(new EXU)
   EXU.in.reg <> gpr.out
   EXU.in.flags <> IDU.flags
-  EXU.in.pc  := pc
-  EXU.in.imm := IDU.out.imm
-  pcSel      := EXU.out.pcSel
-  pcNext     := Mux(pcSel, EXU.out.pcTarget, pc + 4.U)
-  pc         := pcNext
+  EXU.in.pc   := pc
+  EXU.in.imm  := IDU.out.imm
+  EXU.in.inst := IFU.out.rdata
+  pc          := Mux(EXU.out.pcSel, EXU.out.pcTarget, pc + 4.U)
 
   // 访存模块  LSU
   val LSU = Module(new LSU)
