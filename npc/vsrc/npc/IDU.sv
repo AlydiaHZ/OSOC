@@ -9,60 +9,71 @@
   `endif // PRINTF_COND
 `endif // not def PRINTF_COND_
 module IDU(
-  input        clock,
-               reset,
-  input [31:0] in_rdata
+  input         clock,
+                reset,
+  input  [31:0] in_rdata,
+  output [4:0]  out_rs1,
+                out_rs2,
+                out_rd,
+  output [31:0] out_imm,
+  output [9:0]  flags_aluOp,
+  output [2:0]  flags_brType,
+  output        flags_isLoad,
+                flags_isStore,
+                flags_isBranch,
+                flags_isJal,
+                flags_isJalr,
+                flags_isAuipc,
+                flags_isLui,
+                flags_isOP_IMM,
+                flags_isOP,
+                flags_isSystem
 );
 
+  wire _flags_isLoad_output = in_rdata[6:2] == 5'h0;
+  wire _flags_isStore_output = in_rdata[6:2] == 5'h8;
+  wire _flags_isBranch_output = in_rdata[6:2] == 5'h18;
+  wire _flags_isJalr_output = in_rdata[6:2] == 5'h19;
+  wire _flags_isJal_output = in_rdata[6:2] == 5'h1B;
+  wire _flags_isOP_IMM_output = in_rdata[6:2] == 5'h4;
+  wire _flags_isAuipc_output = in_rdata[6:2] == 5'h5;
+  wire _flags_isLui_output = in_rdata[6:2] == 5'hD;
   `ifndef SYNTHESIS
-    reg  [31:0] _GEN;
-    wire        _out_isStore_T = in_rdata[6:2] == 5'h8;
-    wire        _out_isBranch_T = in_rdata[6:2] == 5'h18;
-    wire        _out_isJal_T = in_rdata[6:2] == 5'h1B;
-    wire        _GEN_0 =
-      in_rdata[6:2] == 5'h0 | in_rdata[6:2] == 5'h4 | in_rdata[6:2] == 5'h19;
-    wire        _GEN_1 = ~_GEN_0 & ~_out_isStore_T;
-    wire        _GEN_2 = _GEN_1 & ~_out_isBranch_T;
-    wire        _GEN_3 = _GEN_2 & ~_out_isJal_T;
-    wire        _GEN_4 = in_rdata[6:2] == 5'h5 | in_rdata[6:2] == 5'hD;
-    wire        _GEN_5 = (`PRINTF_COND_) & ~reset;
     always @(posedge clock) begin
-      if (_GEN_5)
+      if ((`PRINTF_COND_) & ~reset)
         $fwrite(32'h80000002, "0x%x\t", in_rdata);
-      if ((`PRINTF_COND_) & _GEN_0 & ~reset)
-        $fwrite(32'h80000002, "I");
-      if ((`PRINTF_COND_) & ~_GEN_0 & _out_isStore_T & ~reset)
-        $fwrite(32'h80000002, "S");
-      if ((`PRINTF_COND_) & _GEN_1 & _out_isBranch_T & ~reset)
-        $fwrite(32'h80000002, "B");
-      if ((`PRINTF_COND_) & _GEN_2 & _out_isJal_T & ~reset)
-        $fwrite(32'h80000002, "J");
-      if ((`PRINTF_COND_) & _GEN_3 & _GEN_4 & ~reset)
-        $fwrite(32'h80000002, "U");
-      if ((`PRINTF_COND_) & _GEN_3 & ~_GEN_4 & ~reset)
-        $fwrite(32'h80000002, "R");
-      if (_GEN_5) begin
-        _GEN =
-          $signed(_GEN_0
-                    ? {{20{in_rdata[31]}}, in_rdata[31:20]}
-                    : _out_isStore_T
-                        ? {{20{in_rdata[31]}}, in_rdata[31:25], in_rdata[11:7]}
-                        : _out_isBranch_T
-                            ? {{20{in_rdata[31]}},
-                               in_rdata[7],
-                               in_rdata[30:25],
-                               in_rdata[11:8],
-                               1'h0}
-                            : _out_isJal_T
-                                ? {{12{in_rdata[31]}},
-                                   in_rdata[19:12],
-                                   in_rdata[20],
-                                   in_rdata[30:21],
-                                   1'h0}
-                                : _GEN_4 ? {in_rdata[31:12], 12'h0} : 32'h0);
-        $fwrite(32'h80000002, "\t%d\n", _GEN);
-      end
     end // always @(posedge)
   `endif // not def SYNTHESIS
+  assign out_rs1 = in_rdata[19:15];
+  assign out_rs2 = in_rdata[24:20];
+  assign out_rd = in_rdata[11:7];
+  assign out_imm =
+    _flags_isLoad_output | _flags_isOP_IMM_output | _flags_isJalr_output
+      ? {{20{in_rdata[31]}}, in_rdata[31:20]}
+      : _flags_isStore_output
+          ? {{20{in_rdata[31]}}, in_rdata[31:25], in_rdata[11:7]}
+          : _flags_isBranch_output
+              ? {{20{in_rdata[31]}}, in_rdata[7], in_rdata[30:25], in_rdata[11:8], 1'h0}
+              : _flags_isJal_output
+                  ? {{12{in_rdata[31]}},
+                     in_rdata[19:12],
+                     in_rdata[20],
+                     in_rdata[30:21],
+                     1'h0}
+                  : _flags_isAuipc_output | _flags_isLui_output
+                      ? {in_rdata[31:12], 12'h0}
+                      : 32'h0;
+  assign flags_aluOp = {in_rdata[31:25], in_rdata[14:12]};
+  assign flags_brType = in_rdata[14:12];
+  assign flags_isLoad = _flags_isLoad_output;
+  assign flags_isStore = _flags_isStore_output;
+  assign flags_isBranch = _flags_isBranch_output;
+  assign flags_isJal = _flags_isJal_output;
+  assign flags_isJalr = _flags_isJalr_output;
+  assign flags_isAuipc = _flags_isAuipc_output;
+  assign flags_isLui = _flags_isLui_output;
+  assign flags_isOP_IMM = _flags_isOP_IMM_output;
+  assign flags_isOP = in_rdata[6:2] == 5'hC;
+  assign flags_isSystem = in_rdata[6:2] == 5'h1C;
 endmodule
 

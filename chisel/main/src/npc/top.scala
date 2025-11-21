@@ -41,9 +41,15 @@ class top extends Module {
   EXU.in.flags <> IDU.flags
   EXU.in.pc  := pc
   EXU.in.imm := IDU.out.imm
+  pcDynamic  := EXU.out.pcTarget
+  pcSel      := EXU.out.pcSel
 
   // 访存模块  LSU
   val LSU = Module(new LSU)
+  LSU.in <> EXU.out.mem
+
+  // 写回模块
+  gpr.in.wdata := LSU.out.memData
 
   // 顶层输出模块
   io.pc   := pc

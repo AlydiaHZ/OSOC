@@ -42,7 +42,7 @@ void sim_exec(uint64_t n) {
 
 void sim_start() {
   puts(ANSI_FG_BLUE "===== SIMULATION START =====" ANSI_NONE);
-  puts("PC\t\tinst\t\ttype\t\timm");
+  puts("PC\t\tinst\t\tdecode");
   sim_exec(4);
 }
 

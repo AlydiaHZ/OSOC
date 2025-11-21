@@ -67,23 +67,16 @@ class IDU extends Module {
   printf(p"0x${Hexadecimal(inst)}\t")
   when(flags.isLoad || flags.isOP_IMM || flags.isJalr) {
     imm := immI
-    printf(p"I")
   }.elsewhen(flags.isStore) {
     imm := immS
-    printf(p"S")
   }.elsewhen(flags.isBranch) {
     imm := immB
-    printf(p"B")
   }.elsewhen(flags.isJal) {
     imm := immJ
-    printf(p"J")
   }.elsewhen(flags.isAuipc || flags.isLui) {
     imm := immU
-    printf(p"U")
   }.otherwise {
-    printf(p"R")
   }
-  printf(p"\t${imm.asSInt}\n")
 
   io.imm := imm
 

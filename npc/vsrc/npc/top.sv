@@ -6,13 +6,48 @@ module top(
                 io_inst
 );
 
+  wire [31:0] _LSU_out_memData;
+  wire        _EXU_out_pcSel;
+  wire [31:0] _EXU_out_pcTarget;
+  wire [31:0] _EXU_out_mem_memAddr;
+  wire [31:0] _EXU_out_mem_memData;
+  wire [1:0]  _EXU_out_mem_memLen;
+  wire        _EXU_out_mem_memSign;
+  wire        _EXU_out_mem_memWrite;
+  wire        _EXU_out_mem_memRead;
+  wire [31:0] _gpr_out_src1R;
+  wire [31:0] _gpr_out_src2R;
+  wire [4:0]  _IDU_out_rs1;
+  wire [4:0]  _IDU_out_rs2;
+  wire [4:0]  _IDU_out_rd;
+  wire [31:0] _IDU_out_imm;
+  wire [9:0]  _IDU_flags_aluOp;
+  wire [2:0]  _IDU_flags_brType;
+  wire        _IDU_flags_isLoad;
+  wire        _IDU_flags_isStore;
+  wire        _IDU_flags_isBranch;
+  wire        _IDU_flags_isJal;
+  wire        _IDU_flags_isJalr;
+  wire        _IDU_flags_isAuipc;
+  wire        _IDU_flags_isLui;
+  wire        _IDU_flags_isOP_IMM;
+  wire        _IDU_flags_isOP;
+  wire        _IDU_flags_isSystem;
   wire [31:0] _IFU_out_rdata;
   reg  [31:0] pc;
+  reg  [31:0] pcDynamic;
+  reg         pcSel;
   always @(posedge clock) begin
-    if (reset)
+    if (reset) begin
       pc <= 32'h80000000;
-    else
-      pc <= pc + 32'h4;
+      pcDynamic <= 32'h80000000;
+      pcSel <= 1'h0;
+    end
+    else begin
+      pc <= pcSel ? pcDynamic : pc + 32'h4;
+      pcDynamic <= _EXU_out_pcTarget;
+      pcSel <= _EXU_out_pcSel;
+    end
   end // always @(posedge)
   IFU IFU (
     .clock     (clock),
@@ -22,9 +57,76 @@ module top(
     .out_rdata (_IFU_out_rdata)
   );
   IDU IDU (
-    .clock    (clock),
-    .reset    (reset),
-    .in_rdata (_IFU_out_rdata)
+    .clock          (clock),
+    .reset          (reset),
+    .in_rdata       (_IFU_out_rdata),
+    .out_rs1        (_IDU_out_rs1),
+    .out_rs2        (_IDU_out_rs2),
+    .out_rd         (_IDU_out_rd),
+    .out_imm        (_IDU_out_imm),
+    .flags_aluOp    (_IDU_flags_aluOp),
+    .flags_brType   (_IDU_flags_brType),
+    .flags_isLoad   (_IDU_flags_isLoad),
+    .flags_isStore  (_IDU_flags_isStore),
+    .flags_isBranch (_IDU_flags_isBranch),
+    .flags_isJal    (_IDU_flags_isJal),
+    .flags_isJalr   (_IDU_flags_isJalr),
+    .flags_isAuipc  (_IDU_flags_isAuipc),
+    .flags_isLui    (_IDU_flags_isLui),
+    .flags_isOP_IMM (_IDU_flags_isOP_IMM),
+    .flags_isOP     (_IDU_flags_isOP),
+    .flags_isSystem (_IDU_flags_isSystem)
+  );
+  RegisterFile gpr (
+    .clock     (clock),
+    .reset     (reset),
+    .in_rs1    (_IDU_out_rs1),
+    .in_rs2    (_IDU_out_rs2),
+    .in_rd     (_IDU_out_rd),
+    .in_wen
+      (_IDU_flags_isOP | _IDU_flags_isOP_IMM | _IDU_flags_isLoad | _IDU_flags_isJal
+       | _IDU_flags_isJalr | _IDU_flags_isAuipc | _IDU_flags_isLui | _IDU_flags_isSystem),
+    .in_wdata  (_LSU_out_memData),
+    .out_src1R (_gpr_out_src1R),
+    .out_src2R (_gpr_out_src2R)
+  );
+  EXU EXU (
+    .clock             (clock),
+    .reset             (reset),
+    .in_flags_aluOp    (_IDU_flags_aluOp),
+    .in_flags_brType   (_IDU_flags_brType),
+    .in_flags_isLoad   (_IDU_flags_isLoad),
+    .in_flags_isStore  (_IDU_flags_isStore),
+    .in_flags_isBranch (_IDU_flags_isBranch),
+    .in_flags_isJal    (_IDU_flags_isJal),
+    .in_flags_isJalr   (_IDU_flags_isJalr),
+    .in_flags_isAuipc  (_IDU_flags_isAuipc),
+    .in_flags_isLui    (_IDU_flags_isLui),
+    .in_flags_isOP_IMM (_IDU_flags_isOP_IMM),
+    .in_flags_isOP     (_IDU_flags_isOP),
+    .in_reg_src1R      (_gpr_out_src1R),
+    .in_reg_src2R      (_gpr_out_src2R),
+    .in_pc             (pc),
+    .in_imm            (_IDU_out_imm),
+    .out_pcSel         (_EXU_out_pcSel),
+    .out_pcTarget      (_EXU_out_pcTarget),
+    .out_mem_memAddr   (_EXU_out_mem_memAddr),
+    .out_mem_memData   (_EXU_out_mem_memData),
+    .out_mem_memLen    (_EXU_out_mem_memLen),
+    .out_mem_memSign   (_EXU_out_mem_memSign),
+    .out_mem_memWrite  (_EXU_out_mem_memWrite),
+    .out_mem_memRead   (_EXU_out_mem_memRead)
+  );
+  LSU LSU (
+    .clock       (clock),
+    .reset       (reset),
+    .in_memAddr  (_EXU_out_mem_memAddr),
+    .in_memData  (_EXU_out_mem_memData),
+    .in_memLen   (_EXU_out_mem_memLen),
+    .in_memSign  (_EXU_out_mem_memSign),
+    .in_memWrite (_EXU_out_mem_memWrite),
+    .in_memRead  (_EXU_out_mem_memRead),
+    .out_memData (_LSU_out_memData)
   );
   assign io_pc = pc;
   assign io_inst = _IFU_out_rdata;

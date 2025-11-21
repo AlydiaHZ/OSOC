@@ -7,14 +7,12 @@ class DataMemory extends BlackBox with HasBlackBoxInline {
   val io = IO(new Bundle {
     val clock = Input(Clock())
     val reset = Input(Bool())
-    val raddr = Input(UInt(32.W))
-    val ren   = Input(Bool())
-    val rlen  = Input(UInt(2.W))
-    val rdata = Output(UInt(32.W))
-    val waddr = Input(UInt(32.W))
-    val wen   = Input(Bool())
-    val wlen  = Input(UInt(2.W))
+    val addr  = Input(UInt(32.W))
     val wdata = Input(UInt(32.W))
+    val len   = Input(UInt(2.W)) // 0: 1 byte, 1: 2 bytes, 2: 4 bytes
+    val ren   = Input(Bool())
+    val wen   = Input(Bool())
+    val rdata = Output(UInt(32.W))
   })
 
   setInline(
@@ -22,23 +20,21 @@ class DataMemory extends BlackBox with HasBlackBoxInline {
     """|module DataMemory(
        |  input         clock,
        |  input         reset,
-       |  input  [31:0] raddr,
+       |  input  [31:0] addr,
+       |  input  [31:0] wdata,
+       |  input  [1:0]  len,
        |  input         ren,
-       |  input  [1:0]  rlen,
-       |  output [31:0] rdata,
-       |  input  [31:0] waddr,
        |  input         wen,
-       |  input  [1:0]  wlen,
-       |  input  [31:0] wdata
+       |  output [31:0] rdata
        |);
        |  import "DPI-C" function int unsigned paddr_read_dpi (input int unsigned addr, input int len);
        |  import "DPI-C" function void paddr_write_dpi(input int unsigned addr, input int len, input int unsigned data);
        |
-       |  assign rdata = ren ? paddr_read_dpi(raddr, 1 << rlen) : 32'd0;
+       |  assign rdata = ren ? paddr_read_dpi(addr, 1 << len) : 32'd0;
        |
        |  always @(posedge clock) begin
        |    if (wen)
-       |      paddr_write_dpi(waddr, 1 << wlen, wdata);
+       |      paddr_write_dpi(addr, 1 << len, wdata);
        |  end
        |endmodule
        |""".stripMargin
