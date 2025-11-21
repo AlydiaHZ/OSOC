@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <string.h>
 #include <stdio.h>
+#include "verilated.h"
+#include "Vtop___024root.h"
 
 #include <generated/autoconf.h>
 #include <macro.h>

@@ -17,8 +17,8 @@ class InstMemory extends BlackBox with HasBlackBoxInline {
        |  input  [31:0] raddr,
        |  output [31:0] rdata
        |);
-       |  import "DPI-C" function int unsigned paddr_read_dpi (input int unsigned addr, input int len);
-       |  assign rdata = paddr_read_dpi(raddr, 4);
+       |  import "DPI-C" function int unsigned paddr_fetch_dpi (input int unsigned addr, input int len);
+       |  assign rdata = paddr_fetch_dpi(raddr, 4);
        |endmodule
        |""".stripMargin
   )

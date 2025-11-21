@@ -21,7 +21,8 @@ class RegisterFile extends Module {
   val out = IO(new RegisterFileOutput)
 
   // 定义寄存器组
-  val regFile = RegInit(VecInit(Seq.fill(32)(0.U(32.W))))
+//  val regFile = RegInit(VecInit(Seq.fill(32)(0.U(32.W))))
+  val regFile = Mem(32, UInt(32.W))
 
   // 读取
   out.src1R := Mux(in.rs1 === 0.U, 0.U, regFile(in.rs1))

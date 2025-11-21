@@ -75,7 +75,6 @@ class IDU extends Module {
     imm := immJ
   }.elsewhen(flags.isAuipc || flags.isLui) {
     imm := immU
-  }.otherwise {
   }
 
   io.imm := imm

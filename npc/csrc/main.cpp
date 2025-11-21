@@ -2,29 +2,34 @@
 #include "verilated_fst_c.h"
 #include <common.h>
 #include "memory/paddr.h"
-
-#define CPU(n) concat(top->io_, n)
+#include "register/register.h"
 
 #ifdef CONFIG_NVBOARD
 #include <nvboard.h>
 #endif
+
+#define CPU(n) concat(top->io_, n)
 
 static VerilatedContext *contextp = NULL;
 static Vtop *top = NULL;
 
 #ifdef CONFIG_TRACE_WAVE
 static VerilatedFstC *tfp = NULL;
+static word_t timeCount = 0;
 #endif
 
 #ifdef CONFIG_NVBOARD
 void nvboard_bind_all_pins(Vtop * top);
 #endif
 
+VlUnpacked<IData, 32> gpr;
+
 void exec_once() {
   top->clock = 0;
   top->eval();
   top->clock = 1;
   top->eval();
+  IFDEF(CONFIG_TRACE_WAVE, tfp->dump(timeCount++));
 }
 
 void sim_reset() {
@@ -37,21 +42,20 @@ void sim_reset() {
 void sim_exec(uint64_t n) {
   for (; n > 0; n--) {
     exec_once();
+    gpr = top->rootp->top__DOT__gpr__DOT__regFile_ext__DOT__Memory;
   }
 }
 
 void sim_start() {
   puts(ANSI_FG_BLUE "===== SIMULATION START =====" ANSI_NONE);
-  puts("PC\t\tinst\t\tdecode");
-  sim_exec(4);
+  puts("inst\t\tPC\t\toperation");
+  sim_exec(20);
+  reg_display();
 }
 
 void sim_exit() {
   top->final();
-
-#ifdef CONFIG_TRACE_WAVE
-  tfp->close();
-#endif
+  IFDEF(CONFIG_TRACE_WAVE, tfp->close());
 }
 
 int main(int argc, char **argv) {

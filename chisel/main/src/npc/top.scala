@@ -8,16 +8,15 @@ import npc.utils._
 class top extends Module {
   // 顶层模块只用于传输测试数据
   val io = IO(new Bundle {
-    val pc   = Output(UInt(32.W))
-    val inst = Output(UInt(32.W))
+    val pc      = Output(UInt(32.W))
+    val inst    = Output(UInt(32.W))
+    val illegal = Output(Bool())
   })
 
   // pc 模块
-  val pc        = RegInit(config.CONFIG_MBASE) // 当前 pc
-  val pcStatic  = pc + 4.U                     // 静态 pc
-  val pcDynamic = RegInit(config.CONFIG_MBASE) // 动态 pc
-  val pcSel     = RegInit(false.B)             // 1: 跳转执行, 0: 顺序执行
-  pc := Mux(pcSel, pcDynamic, pcStatic)
+  val pc     = RegInit(config.CONFIG_MBASE)     // 当前 pc
+  val pcNext = WireDefault(config.CONFIG_MBASE) // 当前 pc
+  val pcSel  = WireDefault(false.B)             // 1: 跳转执行, 0: 顺序执行
 
   // 取指模块  IFU
   val IFU = Module(new IFU)
@@ -41,17 +40,19 @@ class top extends Module {
   EXU.in.flags <> IDU.flags
   EXU.in.pc  := pc
   EXU.in.imm := IDU.out.imm
-  pcDynamic  := EXU.out.pcTarget
   pcSel      := EXU.out.pcSel
+  pcNext     := Mux(pcSel, EXU.out.pcTarget, pc + 4.U)
+  pc         := pcNext
 
   // 访存模块  LSU
   val LSU = Module(new LSU)
   LSU.in <> EXU.out.mem
 
   // 写回模块
-  gpr.in.wdata := LSU.out.memData
+  gpr.in.wdata := Mux(EXU.flags.isLoad, LSU.out.memData, EXU.out.aluOut)
 
   // 顶层输出模块
-  io.pc   := pc
-  io.inst := IFU.out.rdata
+  io.pc      := pc
+  io.inst    := IFU.out.rdata
+  io.illegal := EXU.out.illegal
 }

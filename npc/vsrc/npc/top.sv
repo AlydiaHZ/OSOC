@@ -3,10 +3,12 @@ module top(
   input         clock,
                 reset,
   output [31:0] io_pc,
-                io_inst
+                io_inst,
+  output        io_illegal
 );
 
   wire [31:0] _LSU_out_memData;
+  wire [31:0] _EXU_out_aluOut;
   wire        _EXU_out_pcSel;
   wire [31:0] _EXU_out_pcTarget;
   wire [31:0] _EXU_out_mem_memAddr;
@@ -35,19 +37,11 @@ module top(
   wire        _IDU_flags_isSystem;
   wire [31:0] _IFU_out_rdata;
   reg  [31:0] pc;
-  reg  [31:0] pcDynamic;
-  reg         pcSel;
   always @(posedge clock) begin
-    if (reset) begin
+    if (reset)
       pc <= 32'h80000000;
-      pcDynamic <= 32'h80000000;
-      pcSel <= 1'h0;
-    end
-    else begin
-      pc <= pcSel ? pcDynamic : pc + 32'h4;
-      pcDynamic <= _EXU_out_pcTarget;
-      pcSel <= _EXU_out_pcSel;
-    end
+    else
+      pc <= _EXU_out_pcSel ? _EXU_out_pcTarget : pc + 32'h4;
   end // always @(posedge)
   IFU IFU (
     .clock     (clock),
@@ -79,14 +73,13 @@ module top(
   );
   RegisterFile gpr (
     .clock     (clock),
-    .reset     (reset),
     .in_rs1    (_IDU_out_rs1),
     .in_rs2    (_IDU_out_rs2),
     .in_rd     (_IDU_out_rd),
     .in_wen
       (_IDU_flags_isOP | _IDU_flags_isOP_IMM | _IDU_flags_isLoad | _IDU_flags_isJal
        | _IDU_flags_isJalr | _IDU_flags_isAuipc | _IDU_flags_isLui | _IDU_flags_isSystem),
-    .in_wdata  (_LSU_out_memData),
+    .in_wdata  (_IDU_flags_isLoad ? _LSU_out_memData : _EXU_out_aluOut),
     .out_src1R (_gpr_out_src1R),
     .out_src2R (_gpr_out_src2R)
   );
@@ -104,12 +97,15 @@ module top(
     .in_flags_isLui    (_IDU_flags_isLui),
     .in_flags_isOP_IMM (_IDU_flags_isOP_IMM),
     .in_flags_isOP     (_IDU_flags_isOP),
+    .in_flags_isSystem (_IDU_flags_isSystem),
     .in_reg_src1R      (_gpr_out_src1R),
     .in_reg_src2R      (_gpr_out_src2R),
     .in_pc             (pc),
     .in_imm            (_IDU_out_imm),
+    .out_aluOut        (_EXU_out_aluOut),
     .out_pcSel         (_EXU_out_pcSel),
     .out_pcTarget      (_EXU_out_pcTarget),
+    .out_illegal       (io_illegal),
     .out_mem_memAddr   (_EXU_out_mem_memAddr),
     .out_mem_memData   (_EXU_out_mem_memData),
     .out_mem_memLen    (_EXU_out_mem_memLen),

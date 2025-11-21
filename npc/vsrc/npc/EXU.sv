@@ -22,13 +22,16 @@ module EXU(
                 in_flags_isLui,
                 in_flags_isOP_IMM,
                 in_flags_isOP,
+                in_flags_isSystem,
   input  [31:0] in_reg_src1R,
                 in_reg_src2R,
                 in_pc,
                 in_imm,
+  output [31:0] out_aluOut,
   output        out_pcSel,
   output [31:0] out_pcTarget,
-                out_mem_memAddr,
+  output        out_illegal,
+  output [31:0] out_mem_memAddr,
                 out_mem_memData,
   output [1:0]  out_mem_memLen,
   output        out_mem_memSign,
@@ -39,118 +42,169 @@ module EXU(
   wire [31:0] opA = in_flags_isAuipc ? in_pc : in_reg_src1R;
   wire [31:0] opB =
     in_flags_isOP_IMM | in_flags_isLoad | in_flags_isJalr ? in_imm : in_reg_src2R;
-  wire        _GEN = in_flags_aluOp[2:0] == 3'h1;
-  wire        _GEN_0 = in_flags_aluOp[2:0] == 3'h2;
-  wire        _GEN_1 = in_flags_aluOp[2:0] == 3'h4;
-  wire        _GEN_2 = in_flags_aluOp[2:0] == 3'h5;
-  wire        _GEN_3 = in_flags_brType == 3'h1;
-  wire        _GEN_4 = in_flags_brType == 3'h4;
-  wire        _GEN_5 = in_flags_brType == 3'h5;
-  wire        _GEN_6 = in_flags_brType == 3'h6;
-  wire [31:0] _brTarget_T_2 = in_reg_src1R + in_imm;
+  wire        _GEN = in_flags_isOP | in_flags_isOP_IMM;
+  wire        _GEN_0 = in_flags_aluOp[9:3] == 7'h20;
+  wire        _GEN_1 = in_flags_aluOp[2:0] == 3'h1;
+  wire        _GEN_2 = in_flags_aluOp[2:0] == 3'h2;
+  wire        _GEN_3 = in_flags_aluOp[2:0] == 3'h4;
+  wire        _GEN_4 = in_flags_aluOp[2:0] == 3'h5;
+  reg  [31:0] casez_tmp;
+  wire [62:0] _aluRes_T_11 = {31'h0, opA} << opB[4:0];
+  wire [31:0] _GEN_5 = {27'h0, opB[4:0]};
+  always_comb begin
+    casez (in_flags_aluOp[2:0])
+      3'b000:
+        casez_tmp = 32'h0;
+      3'b001:
+        casez_tmp = _aluRes_T_11[31:0];
+      3'b010:
+        casez_tmp = {31'h0, $signed(opA) < $signed(opB)};
+      3'b011:
+        casez_tmp = {31'h0, opA < opB};
+      3'b100:
+        casez_tmp = opA ^ opB;
+      3'b101:
+        casez_tmp =
+          (|(in_flags_aluOp[9:3]))
+            ? (_GEN_0 ? $signed($signed(opA) >>> _GEN_5) : 32'h0)
+            : opA >> _GEN_5;
+      3'b110:
+        casez_tmp = opA | opB;
+      default:
+        casez_tmp = opA & opB;
+    endcase
+  end // always_comb
+  wire        _GEN_6 = in_flags_brType == 3'h1;
+  wire        _GEN_7 = in_flags_brType == 3'h4;
+  wire        _GEN_8 = in_flags_brType == 3'h5;
+  wire        _GEN_9 = in_flags_brType == 3'h6;
+  wire [31:0] _brTarget_T_4 = in_reg_src1R + in_imm - 32'h80000000;
+  wire [1:0]  _GEN_10 =
+    in_flags_isStore & (|(in_flags_aluOp[2:0])) ? (_GEN_1 ? 2'h1 : {_GEN_2, 1'h0}) : 2'h0;
   `ifndef SYNTHESIS
-    reg  [31:0] _GEN_7;
-    reg  [31:0] _GEN_8;
-    reg  [31:0] _GEN_9;
-    reg  [31:0] _GEN_10;
-    reg  [31:0] _GEN_11;
-    wire        _GEN_12 =
-      ~in_flags_isLui & ~in_flags_isAuipc & (in_flags_isOP | in_flags_isOP_IMM);
-    wire        _GEN_13 = _GEN_12 & ~(|(in_flags_aluOp[2:0]));
-    wire        _GEN_14 = in_flags_aluOp[9:3] == 7'h20;
-    wire        _GEN_15 = _GEN_12 & (|(in_flags_aluOp[2:0]));
-    wire        _GEN_16 = _GEN_15 & in_flags_aluOp[2:0] != 3'h1;
-    wire        _GEN_17 = _GEN_16 & in_flags_aluOp[2:0] != 3'h2;
-    wire        _GEN_18 = _GEN_17 & in_flags_aluOp[2:0] != 3'h3;
-    wire        _GEN_19 = _GEN_18 & in_flags_aluOp[2:0] != 3'h4;
-    wire        _GEN_20 = _GEN_19 & _GEN_2;
-    wire        _GEN_21 = _GEN_19 & in_flags_aluOp[2:0] != 3'h5;
-    wire        _GEN_22 = in_flags_isBranch & (|in_flags_brType);
-    wire        _GEN_23 = _GEN_22 & in_flags_brType != 3'h1;
-    wire        _GEN_24 = _GEN_23 & in_flags_brType != 3'h4;
-    wire        _GEN_25 = _GEN_24 & in_flags_brType != 3'h5;
+    wire _GEN_11 = ~in_flags_isLui & ~in_flags_isAuipc & _GEN;
+    wire _GEN_12 = _GEN_11 & ~(|(in_flags_aluOp[2:0]));
+    wire _GEN_13 = _GEN_11 & (|(in_flags_aluOp[2:0]));
+    wire _GEN_14 = in_flags_aluOp[2:0] != 3'h1;
+    wire _GEN_15 = _GEN_13 & _GEN_14;
+    wire _GEN_16 = in_flags_aluOp[2:0] != 3'h2;
+    wire _GEN_17 = _GEN_15 & _GEN_16;
+    wire _GEN_18 = _GEN_17 & in_flags_aluOp[2:0] != 3'h3;
+    wire _GEN_19 = in_flags_aluOp[2:0] != 3'h4;
+    wire _GEN_20 = _GEN_18 & _GEN_19;
+    wire _GEN_21 = _GEN_20 & _GEN_4;
+    wire _GEN_22 = _GEN_20 & in_flags_aluOp[2:0] != 3'h5;
+    wire _GEN_23 = in_flags_isBranch & (|in_flags_brType);
+    wire _GEN_24 = _GEN_23 & in_flags_brType != 3'h1;
+    wire _GEN_25 = _GEN_24 & in_flags_brType != 3'h4;
+    wire _GEN_26 = _GEN_25 & in_flags_brType != 3'h5;
+    wire _GEN_27 = in_flags_isStore & (|(in_flags_aluOp[2:0]));
+    wire _GEN_28 = in_flags_isLoad & (|(in_flags_aluOp[2:0]));
+    wire _GEN_29 = _GEN_28 & _GEN_14;
+    wire _GEN_30 = _GEN_29 & _GEN_16;
     always @(posedge clock) begin
       if ((`PRINTF_COND_) & in_flags_isLui & ~reset)
-        $fwrite(32'h80000002, "lui %d", in_imm);
+        $fwrite(32'h80000002, "lui");
       if ((`PRINTF_COND_) & ~in_flags_isLui & in_flags_isAuipc & ~reset)
-        $fwrite(32'h80000002, "auipc 0x%x %d", in_pc, in_imm);
-      if ((`PRINTF_COND_) & _GEN_13 & _GEN_14 & ~reset) begin
-        _GEN_7 = $signed(opA);
-        _GEN_8 = $signed(opB);
-        $fwrite(32'h80000002, "sub %d - %d", _GEN_7, _GEN_8);
-      end
-      if ((`PRINTF_COND_) & _GEN_13 & in_flags_aluOp[9:3] != 7'h20
-          & ~(|(in_flags_aluOp[9:3])) & ~reset) begin
-        _GEN_9 = $signed(opA);
-        _GEN_10 = $signed(opB);
-        $fwrite(32'h80000002, "add %d + %d", _GEN_9, _GEN_10);
-      end
-      if ((`PRINTF_COND_) & _GEN_15 & _GEN & ~reset)
-        $fwrite(32'h80000002, "sll %d << %d", opA, opB[4:0]);
-      if ((`PRINTF_COND_) & _GEN_16 & _GEN_0 & ~reset)
-        $fwrite(32'h80000002, "slt %d < %d", opA, opB[4:0]);
+        $fwrite(32'h80000002, "auipc");
+      if ((`PRINTF_COND_) & _GEN_12 & _GEN_0 & ~reset)
+        $fwrite(32'h80000002, "sub");
+      if ((`PRINTF_COND_) & _GEN_12 & in_flags_aluOp[9:3] != 7'h20
+          & ~(|(in_flags_aluOp[9:3])) & ~reset)
+        $fwrite(32'h80000002, "add");
+      if ((`PRINTF_COND_) & _GEN_13 & _GEN_1 & ~reset)
+        $fwrite(32'h80000002, "sll");
+      if ((`PRINTF_COND_) & _GEN_15 & _GEN_2 & ~reset)
+        $fwrite(32'h80000002, "slt");
       if ((`PRINTF_COND_) & _GEN_17 & in_flags_aluOp[2:0] == 3'h3 & ~reset)
-        $fwrite(32'h80000002, "sltu %d < %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_18 & _GEN_1 & ~reset)
-        $fwrite(32'h80000002, "xor %d ^ %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_20 & ~(|(in_flags_aluOp[9:3])) & ~reset)
-        $fwrite(32'h80000002, "srl %d >> %d", opA, opB[4:0]);
-      if ((`PRINTF_COND_) & _GEN_20 & (|(in_flags_aluOp[9:3])) & _GEN_14 & ~reset) begin
-        _GEN_11 = $signed(opA);
-        $fwrite(32'h80000002, "sra %d >> %d", _GEN_11, opB[4:0]);
-      end
-      if ((`PRINTF_COND_) & _GEN_21 & in_flags_aluOp[2:0] == 3'h6 & ~reset)
-        $fwrite(32'h80000002, "or %d | %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_21 & in_flags_aluOp[2:0] != 3'h6
+        $fwrite(32'h80000002, "sltu");
+      if ((`PRINTF_COND_) & _GEN_18 & _GEN_3 & ~reset)
+        $fwrite(32'h80000002, "xor");
+      if ((`PRINTF_COND_) & _GEN_21 & ~(|(in_flags_aluOp[9:3])) & ~reset)
+        $fwrite(32'h80000002, "srl");
+      if ((`PRINTF_COND_) & _GEN_21 & (|(in_flags_aluOp[9:3])) & _GEN_0 & ~reset)
+        $fwrite(32'h80000002, "sra");
+      if ((`PRINTF_COND_) & _GEN_22 & in_flags_aluOp[2:0] == 3'h6 & ~reset)
+        $fwrite(32'h80000002, "or");
+      if ((`PRINTF_COND_) & _GEN_22 & in_flags_aluOp[2:0] != 3'h6
           & (&(in_flags_aluOp[2:0])) & ~reset)
-        $fwrite(32'h80000002, "and %d & %d", opA, opB);
+        $fwrite(32'h80000002, "and");
       if ((`PRINTF_COND_) & in_flags_isBranch & ~(|in_flags_brType) & ~reset)
-        $fwrite(32'h80000002, "beq %d %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_22 & _GEN_3 & ~reset)
-        $fwrite(32'h80000002, "bne %d %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_23 & _GEN_4 & ~reset)
-        $fwrite(32'h80000002, "blt %d %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_24 & _GEN_5 & ~reset)
-        $fwrite(32'h80000002, "bge %d %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_25 & _GEN_6 & ~reset)
-        $fwrite(32'h80000002, "bltu %d %d", opA, opB);
-      if ((`PRINTF_COND_) & _GEN_25 & in_flags_brType != 3'h6 & (&in_flags_brType)
+        $fwrite(32'h80000002, "beq");
+      if ((`PRINTF_COND_) & _GEN_23 & _GEN_6 & ~reset)
+        $fwrite(32'h80000002, "bne");
+      if ((`PRINTF_COND_) & _GEN_24 & _GEN_7 & ~reset)
+        $fwrite(32'h80000002, "blt");
+      if ((`PRINTF_COND_) & _GEN_25 & _GEN_8 & ~reset)
+        $fwrite(32'h80000002, "bge");
+      if ((`PRINTF_COND_) & _GEN_26 & _GEN_9 & ~reset)
+        $fwrite(32'h80000002, "bltu");
+      if ((`PRINTF_COND_) & _GEN_26 & in_flags_brType != 3'h6 & (&in_flags_brType)
           & ~reset)
-        $fwrite(32'h80000002, "bgeu %d %d", opA, opB);
+        $fwrite(32'h80000002, "bgeu");
       if ((`PRINTF_COND_) & in_flags_isJal & ~reset)
-        $fwrite(32'h80000002, "jal %d %d", in_pc, in_imm);
+        $fwrite(32'h80000002, "jal");
       if ((`PRINTF_COND_) & ~in_flags_isJal & in_flags_isJalr & ~reset)
-        $fwrite(32'h80000002, "jalr %d %d", in_reg_src1R, in_imm);
+        $fwrite(32'h80000002, "jalr");
+      if ((`PRINTF_COND_) & in_flags_isStore & ~(|(in_flags_aluOp[2:0])) & ~reset)
+        $fwrite(32'h80000002, "sb");
+      if ((`PRINTF_COND_) & _GEN_27 & _GEN_1 & ~reset)
+        $fwrite(32'h80000002, "sh");
+      if ((`PRINTF_COND_) & _GEN_27 & _GEN_14 & _GEN_2 & ~reset)
+        $fwrite(32'h80000002, "sw");
+      if ((`PRINTF_COND_) & in_flags_isLoad & ~(|(in_flags_aluOp[2:0])) & ~reset)
+        $fwrite(32'h80000002, "lb");
+      if ((`PRINTF_COND_) & _GEN_28 & _GEN_1 & ~reset)
+        $fwrite(32'h80000002, "lh");
+      if ((`PRINTF_COND_) & _GEN_29 & _GEN_2 & ~reset)
+        $fwrite(32'h80000002, "lw");
+      if ((`PRINTF_COND_) & _GEN_30 & _GEN_3 & ~reset)
+        $fwrite(32'h80000002, "lbu");
+      if ((`PRINTF_COND_) & _GEN_30 & _GEN_19 & _GEN_4 & ~reset)
+        $fwrite(32'h80000002, "lhu");
       if ((`PRINTF_COND_) & ~reset)
         $fwrite(32'h80000002, "\n");
     end // always @(posedge)
   `endif // not def SYNTHESIS
-  wire [1:0]  _GEN_26 =
-    in_flags_isStore & (|(in_flags_aluOp[2:0])) ? (_GEN ? 2'h1 : {_GEN_0, 1'h0}) : 2'h0;
+  assign out_aluOut =
+    in_flags_isLui
+      ? in_imm
+      : in_flags_isAuipc
+          ? in_pc + in_imm
+          : _GEN
+              ? ((|(in_flags_aluOp[2:0]))
+                   ? casez_tmp
+                   : _GEN_0 ? opA - opB : (|(in_flags_aluOp[9:3])) ? 32'h0 : opA + opB)
+              : 32'h0;
   assign out_pcSel =
-    in_flags_isBranch
+    in_flags_isJal | in_flags_isJalr | in_flags_isBranch
     & ((|in_flags_brType)
-         ? (_GEN_3
+         ? (_GEN_6
               ? opA != opB
-              : _GEN_4
+              : _GEN_7
                   ? $signed(opA) < $signed(opB)
-                  : _GEN_5
+                  : _GEN_8
                       ? $signed(opA) >= $signed(opB)
-                      : _GEN_6 ? opA < opB : (&in_flags_brType) & opA >= opB)
+                      : _GEN_9 ? opA < opB : (&in_flags_brType) & opA >= opB)
          : opA == opB);
   assign out_pcTarget =
     in_flags_isJal
       ? in_pc + in_imm
-      : in_flags_isJalr ? {_brTarget_T_2[31:1], 1'h0} : in_pc + in_imm;
+      : in_flags_isJalr ? {_brTarget_T_4[31:1], 1'h0} : in_pc + in_imm;
+  assign out_illegal =
+    in_flags_isLoad | in_flags_isStore | in_flags_isBranch | in_flags_isJal
+    | in_flags_isJalr | in_flags_isAuipc | in_flags_isLui | in_flags_isOP_IMM
+    | in_flags_isOP | in_flags_isSystem;
   assign out_mem_memAddr = in_reg_src1R + in_imm;
   assign out_mem_memData = in_reg_src2R;
   assign out_mem_memLen =
     in_flags_isLoad
       ? ((|(in_flags_aluOp[2:0]))
-           ? (_GEN ? 2'h1 : _GEN_0 ? 2'h2 : _GEN_1 ? 2'h0 : _GEN_2 ? 2'h1 : _GEN_26)
+           ? (_GEN_1 ? 2'h1 : _GEN_2 ? 2'h2 : _GEN_3 ? 2'h0 : _GEN_4 ? 2'h1 : _GEN_10)
            : 2'h0)
-      : _GEN_26;
-  assign out_mem_memSign = in_flags_isLoad & (~(|(in_flags_aluOp[2:0])) | _GEN | _GEN_0);
+      : _GEN_10;
+  assign out_mem_memSign =
+    in_flags_isLoad & (~(|(in_flags_aluOp[2:0])) | _GEN_1 | _GEN_2);
   assign out_mem_memWrite = in_flags_isStore;
   assign out_mem_memRead = in_flags_isLoad;
 endmodule
