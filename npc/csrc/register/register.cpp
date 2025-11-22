@@ -1,5 +1,5 @@
-#include "register/register.h"
-#include "main.h"
+#include "cpu/cpu.h"
+#include "common.h"
 
 const char *regs[] = {
   "$0", "ra", "sp", "gp", "tp", "t0", "t1", "t2",

@@ -62,27 +62,60 @@ class EXU extends Module {
   when(flags.isOP) {
     switch(funct3) {
       is("b000".U) {
-        when(funct7 === "b0100000".U) {
-          aluRes := (opA_s - opB_s).asUInt; Printer(p"sub") // sub
-        }.otherwise {
-          aluRes := (opA_s + opB_s).asUInt; Printer(p"add") // add
+        switch(funct7) {
+          is("b0100000".U) { aluRes := (opA_s - opB_s).asUInt; Printer(p"sub") } // sub
+          is("b0000000".U) { aluRes := (opA_s + opB_s).asUInt; Printer(p"add") } // add
+          is("b0000001".U) { aluRes := (opA_s * opB_s).asUInt; Printer(p"mul") } // mul
         }
       }
-      is("b001".U) { aluRes := (opA << opB(4, 0)); Printer(p"sll") } // sll
-      is("b010".U) { aluRes := (opA_s < opB_s).asUInt; Printer(p"slt") } // slt
-      is("b011".U) { aluRes := (opA < opB).asUInt; Printer(p"sltu") } // sltu
-      is("b100".U) { aluRes := opA ^ opB; Printer(p"xor") } // xor
+      is("b001".U) {
+        switch(funct7) {
+          is("b0000000".U) { aluRes := opA << shamt; Printer(p"sll") } // sll
+          is("b0000001".U) { aluRes := (opA_s * opB_s).asUInt(63, 32); Printer(p"mulh") } // mulh
+        }
+      }
+      is("b010".U) {
+        switch(funct7) {
+          is("b0000000".U) { aluRes := (opA_s < opB_s).asUInt; Printer(p"slt") } // slt
+          is("b0000001".U) { aluRes := (opA_s * opB).asUInt(63, 32); Printer(p"mulhsu") } // mulhsu
+        }
+      }
+      is("b011".U) {
+        switch(funct7) {
+          is("b0000000".U) { aluRes := (opA < opB).asUInt; Printer(p"sltu") } // sltu
+          is("b0000001".U) { aluRes := (opA * opB).asUInt(63, 32); Printer(p"mulhu") } // mulhu
+        }
+      }
+      is("b100".U) {
+        switch(funct7) {
+          is("b0000000".U) { aluRes := opA ^ opB; Printer(p"xor") } // xor
+          is("b0000001".U) {
+            aluRes := Mux(opB === 0.U, (-1).S(32.W).asUInt, (opA_s / opB_s).asUInt); Printer(p"div")
+          } // div
+        }
+      }
       is("b101".U) {
-        when(funct7 === "b0000000".U) {
-          aluRes := (opA >> shamt); Printer(p"srl") // srl
-        }.elsewhen(funct7 === "b0100000".U) {
-          aluRes := (opA_s >> shamt).asUInt; Printer(p"sra") // sra
+        switch(funct7) {
+          is("b0000000".U) { aluRes := (opA >> shamt); Printer(p"srl") } // srl
+          is("b0100000".U) { aluRes := (opA_s >> shamt).asUInt; Printer(p"sra") } // sra
+          is("b0000001".U) { aluRes := Mux(opB === 0.U, ((-1).S(32.W).asUInt), opA / opB); Printer(p"divu") } // divu
         }
       }
-      is("b110".U) { aluRes := opA | opB; Printer(p"or") } // or
-      is("b111".U) { aluRes := opA & opB; Printer(p"and") } // and
+      is("b110".U) {
+        switch(funct7) {
+          is("b0000000".U) { aluRes := opA | opB; Printer(p"or") } // or
+          is("b0000001".U) { aluRes := Mux(opB === 0.U, opA, (opA_s % opB_s).asUInt); Printer(p"rem") } // rem
+        }
+      }
+      is("b111".U) {
+        switch(funct7) {
+          is("b0000000".U) { aluRes := opA & opB; Printer(p"and") } // and
+          is("b0000001".U) { aluRes := Mux(opB === 0.U, opA, (opA % opB)); Printer(p"remu") } // remu
+        }
+      }
     }
   }
+
   when(flags.isOP_IMM) {
     switch(funct3) {
       is("b000".U) { aluRes := (opA_s + opB_s).asUInt; Printer(p"addi") } // addi
@@ -91,10 +124,9 @@ class EXU extends Module {
       is("b011".U) { aluRes := (opA < opB).asUInt; Printer(p"sltiu") } // sltiu
       is("b100".U) { aluRes := opA ^ opB; Printer(p"xori") } // xori
       is("b101".U) {
-        val imm7 = in.inst(31, 25)
-        when(imm7 === "b0000000".U) {
+        when(funct7 === "b0000000".U) {
           aluRes := (opA >> shamt); Printer(p"srli") // srli
-        }.elsewhen(imm7 === "b0100000".U) {
+        }.elsewhen(funct7 === "b0100000".U) {
           aluRes := (opA_s >> shamt).asUInt; Printer(p"srai") // srai
         }
       }

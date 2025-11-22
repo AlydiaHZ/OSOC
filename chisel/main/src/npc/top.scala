@@ -30,7 +30,7 @@ class top extends Module {
   gpr.in.rs1 := IDU.out.rs1
   gpr.in.rs2 := IDU.out.rs2
   gpr.in.rd  := IDU.out.rd
-  gpr.in.wen := IDU.flags.isOP || IDU.flags.isOP_IMM || IDU.flags.isLoad || IDU.flags.isJalr || IDU.flags.isAuipc || IDU.flags.isLui || IDU.flags.isSystem
+  gpr.in.wen := IDU.flags.isOP || IDU.flags.isOP_IMM || IDU.flags.isLoad || IDU.flags.isJal || IDU.flags.isJalr || IDU.flags.isAuipc || IDU.flags.isLui || IDU.flags.isSystem
 
   // 执行模块  EXU
   val EXU = Module(new EXU)

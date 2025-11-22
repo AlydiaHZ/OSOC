@@ -39,7 +39,7 @@ module top(
   reg  [31:0] pc;
   always @(posedge clock) begin
     if (reset)
-      pc <= 32'h0;
+      pc <= 32'h80000000;
     else
       pc <= _EXU_out_pcSel ? _EXU_out_pcTarget : pc + 32'h4;
   end // always @(posedge)
@@ -73,8 +73,8 @@ module top(
     .in_rs2    (_IDU_out_rs2),
     .in_rd     (_IDU_out_rd),
     .in_wen
-      (_IDU_flags_isOP | _IDU_flags_isOP_IMM | _IDU_flags_isLoad | _IDU_flags_isJalr
-       | _IDU_flags_isAuipc | _IDU_flags_isLui | _IDU_flags_isSystem),
+      (_IDU_flags_isOP | _IDU_flags_isOP_IMM | _IDU_flags_isLoad | _IDU_flags_isJal
+       | _IDU_flags_isJalr | _IDU_flags_isAuipc | _IDU_flags_isLui | _IDU_flags_isSystem),
     .in_wdata  (_IDU_flags_isLoad ? _LSU_out_memData : _EXU_out_aluOut),
     .out_src1R (_gpr_out_src1R),
     .out_src2R (_gpr_out_src2R)

@@ -21,7 +21,7 @@ static void pmem_write(paddr_t addr, int len, word_t data) {
 
 static void out_of_bound(paddr_t addr) {
   printf(ANSI_FG_RED "address = " FMT_PADDR " is out of bound of pmem [" FMT_PADDR ", " FMT_PADDR "]" ANSI_NONE "\n", addr, PMEM_LEFT, PMEM_RIGHT);
-//  assert(0);
+  assert(0);
 }
 
 uint32_t paddr_fetch(paddr_t addr, int len) {

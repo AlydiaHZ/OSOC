@@ -2,6 +2,14 @@ TOPNAME = npc
 NXDC_FILES = constr/$(TOPNAME).nxdc
 INC_PATH ?=
 
+BUILD_DIR = ./build
+OBJ_DIR = $(BUILD_DIR)/obj_dir
+BIN = $(BUILD_DIR)/$(TOPNAME)
+INC_PATH += $(NPC_HOME)/include
+$(shell mkdir -p $(BUILD_DIR))
+$(shell mkdir -p $(BUILD_DIR)/logs)
+$(shell touch $(BUILD_DIR)/logs/npc-log.txt)
+
 include .config
 
 VERILATOR = verilator
@@ -16,12 +24,10 @@ VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += -output-split 15000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
-BUILD_DIR = ./build
-OBJ_DIR = $(BUILD_DIR)/obj_dir
-BIN = $(BUILD_DIR)/$(TOPNAME)
-INC_PATH += $(NPC_HOME)/include
-
-$(shell mkdir -p $(BUILD_DIR))
+IMG ?= $(abspath ./resource/sum.bin)
+LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
+BIN_OPTIONS += -i $(IMG)
+BIN_OPTIONS += -l $(LOG)
 
 ifeq ($(CONFIG_NVBOARD), y)
 # rules for NVBoard
@@ -44,25 +50,21 @@ CSRCS = $(shell find $(abspath ./csrc) -name "*.cpp")
 include $(NPC_HOME)/scripts/config.mk
 
 INCFLAGS = $(addprefix -I, $(INC_PATH))
-CXXFLAGS += $(INCFLAGS) -DTOP_NAME="\"V$(TOPNAME)\""
+CXXFLAGS += $(INCFLAGS) -DTOP_NAME="\"V$(TOPNAME)\"" -fmacro-prefix-map=$(abspath .)=src
 
 $(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
 	@mkdir -p $(OBJ_DIR)
-	@echo "=== Start compiling $(TOPNAME) ==="
-	@start_time=$$(date +%s); \
 	$(VERILATOR) $(VERILATOR_CFLAGS) \
     	--top-module top $^ \
     	$(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
-    	--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN)); \
-	end_time=$$(date +%s); \
-	echo "=== Compilation finished in $$((end_time-start_time)) seconds ==="
+    	--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
 
 clean:
 	-rm -rf $(BUILD_DIR)
 
 sim: $(BIN)
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-	@$^
+	@$^ $(BIN_OPTIONS)
 
 .PHONY: verilog checkformat clean lint sim
 

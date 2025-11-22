@@ -6,7 +6,7 @@ module IFU(
 );
 
   InstMemory instMemory (
-    .raddr (in_reset ? 32'h0 : in_raddr),
+    .raddr (in_reset ? 32'h80000000 : in_raddr),
     .rdata (out_rdata)
   );
 endmodule
