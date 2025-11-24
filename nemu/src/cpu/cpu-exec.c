@@ -16,6 +16,7 @@
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
+#include <memory/paddr.h>
 #include <locale.h>
 
 /* The assembly code of instructions executed is only output to the screen
@@ -45,14 +46,18 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #endif
 }
 
-#ifdef CONFIG_ITRACE
-RingBuf *inst_rb;
-#endif
+IFDEF(CONFIG_ITRACE, RingBuf
+* inst_rb);
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
   s->snpc = pc;
   isa_exec_once(s);
+
+#ifdef CONFIG_FTRACE
+
+#endif
+
   cpu.pc = s->dnpc;
 #ifdef CONFIG_ITRACE
   char *p = s->logbuf;
@@ -105,11 +110,13 @@ static void statistic() {
   NUMBERIC_FMT
   " inst/s", g_nr_guest_inst * 1000000 / g_timer);
   else Log("Finish running in less than 1 us and can not calculate the simulation frequency");
-  
+  IFDEF(CONFIG_ITRACE, delete_rb(inst_rb));
+  IFDEF(CONFIG_MTRACE, delete_rb(memory_rb));
 }
 
 void assert_fail_msg() {
   isa_reg_display();
+  print_rb(inst_rb);
   statistic();
 }
 

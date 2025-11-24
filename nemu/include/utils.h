@@ -75,17 +75,34 @@ uint64_t get_time();
     log_write(__VA_ARGS__); \
   } while (0)
 
+// ----------- ringbuf -----------
+
 typedef struct {
   size_t capacity;  // 缓冲区最大值
   size_t head;      // 写入位置
   size_t count;     // 有效行数
+  char name[128];   // 缓冲区名字
   char **lines;     // 动态字符串
 } RingBuf;
 
 RingBuf *init_rb(size_t capacity, const char *name);
 
-void write_rb(RingBuf *rb, const char *text);
+void write_rb(RingBuf *rb, const char *fmt, ...);
+
+void print_rb(const RingBuf *rb);
 
 void delete_rb(RingBuf *rb);
+
+// ----------- readelf -----------
+
+typedef struct {
+  char *name;         // 函数名
+  vaddr_t value;     // 函数地址
+  uint64_t size;      // 大小
+  unsigned char info; // st_info
+} FuncSymbol; // 符号表
+
+
+void init_readelf(const char *elf_file);
 
 #endif
