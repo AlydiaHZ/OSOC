@@ -104,7 +104,12 @@ typedef struct {
 void init_readelf(const char *elf_file);
 
 typedef struct {
-  char **data;
+  vaddr_t pc;    // 调用点
+  vaddr_t dnpc;  // 被调用函数入口地址
+} FuncFrame;
+
+typedef struct {
+  FuncFrame *data;
   int top;      // 栈顶
   int capacity; // 当前容量
 } FuncStack;

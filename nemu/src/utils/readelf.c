@@ -154,7 +154,7 @@ void init_func_stack(int initCap) {
   func_stack = malloc(sizeof(FuncStack));
   Assert(func_stack != NULL, "Failed to allocate func_stack");
 
-  func_stack->data = (char **) malloc(sizeof(char *) * initCap);
+  func_stack->data = malloc(sizeof(FuncFrame) * initCap);
   Assert(func_stack->data != NULL, "Failed to allocate func_stack->data");
 
   func_stack->top = -1;
@@ -163,75 +163,72 @@ void init_func_stack(int initCap) {
 
 static void expandStack() {
   func_stack->capacity *= 2;
-  func_stack->data = (char **) realloc(func_stack->data, sizeof(char *) * func_stack->capacity);
+  func_stack->data = realloc(func_stack->data, sizeof(FuncFrame) * func_stack->capacity);
 }
 
 void delete_func_stack() {
   if (func_stack == NULL) return;
-
-  for (int i = 0; i <= func_stack->top; i++) {
-    free(func_stack->data[i]);
-  }
-
   free(func_stack->data);
   free(func_stack);
   func_stack = NULL;
+}
+
+static void print_call_line(vaddr_t pc, int indent, vaddr_t dnpc) {
+  char buf[256];
+  char *p = buf;
+
+  p += snprintf(p, sizeof(buf) - (p - buf), "0x%x: ", pc);
+
+  if (indent > 0) {
+    if (indent >= sizeof(buf) - (p - buf)) indent = sizeof(buf) - (p - buf) - 1;
+    memset(p, ' ', indent);
+    p += indent;
+  }
+
+  snprintf(p, sizeof(buf) - (p - buf), "call [%s@0x%x]\n", get_function_symbol(dnpc), dnpc);
+
+  log_write("%s", buf);
+}
+
+static void print_ret_line(vaddr_t pc, int indent, vaddr_t dnpc) {
+  char buf[256];
+  char *p = buf;
+
+  p += snprintf(p, sizeof(buf) - (p - buf), "0x%x: ", pc);
+
+  if (indent > 0) {
+    if (indent >= sizeof(buf) - (p - buf)) indent = sizeof(buf) - (p - buf) - 1;
+    memset(p, ' ', indent);
+    p += indent;
+  }
+
+  snprintf(p, sizeof(buf) - (p - buf), "ret  [%s]\n", get_function_symbol(dnpc));
+
+  log_write("%s", buf);
 }
 
 void push_func_stack(vaddr_t pc, vaddr_t dnpc) {
   if (func_stack->top + 1 == func_stack->capacity) {
     expandStack();
   }
+
   func_stack->top++;
-
-  char buf[256];
-  char *p = buf;
-
-  p += snprintf(p, sizeof(buf) - (p - buf), "0x%x: ", pc);
+  func_stack->data[func_stack->top].pc = pc;
+  func_stack->data[func_stack->top].dnpc = dnpc;
 
   int indent = func_stack->top * 2;
-  if (indent > 0) {
-    if (indent >= sizeof(buf) - (p - buf)) indent = sizeof(buf) - (p - buf) - 1;
-    memset(p, ' ', indent);
-    p += indent;
-  }
-
-  p += snprintf(p, sizeof(buf) - (p - buf),
-                "call [%s@0x%x]\n",
-                get_function_symbol(dnpc), dnpc);
-
-  func_stack->data[func_stack->top] = strdup(buf);
-
-  log_write("%s", buf);
+  print_call_line(pc, indent, dnpc);
 }
-
 
 void pop_func_stack(vaddr_t pc, vaddr_t dnpc) {
   if (func_stack->top < 0) {
-    printf("0x%x: ret [%s@0x%x] (stack empty?)\n",
-           pc, get_function_symbol(dnpc), dnpc);
+    print_ret_line(pc, 0, dnpc);
     return;
   }
 
-  char buf[256];
-  char *p = buf;
+  int indent = func_stack->top * 2;
 
-  p += snprintf(p, sizeof(buf) - (p - buf), "0x%x", pc);
+  print_ret_line(pc, indent, dnpc);
 
-  int indent = (func_stack->top + 1) * 2;
-  if (indent > 0) {
-    if (indent >= sizeof(buf) - (p - buf)) indent = sizeof(buf) - (p - buf) - 1;
-    memset(p, ' ', indent);
-    p += indent;
-  }
-
-  p += snprintf(p, sizeof(buf) - (p - buf),
-                "ret [%s]\n",
-                get_function_symbol(dnpc));
-
-  log_write("%s", buf);
-
-  free(func_stack->data[func_stack->top]);
-  func_stack->data[func_stack->top] = NULL;
   func_stack->top--;
 }
