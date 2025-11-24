@@ -98,11 +98,14 @@ void delete_rb(RingBuf *rb);
 typedef struct {
   char *name;         // 函数名
   vaddr_t value;     // 函数地址
-  uint64_t size;      // 大小
   unsigned char info; // st_info
 } FuncSymbol; // 符号表
 
-
 void init_readelf(const char *elf_file);
+
+typedef struct {
+  int data[100];
+  int top;
+} FuncStack;
 
 #endif
