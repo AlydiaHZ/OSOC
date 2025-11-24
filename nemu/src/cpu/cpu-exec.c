@@ -28,7 +28,6 @@
 
 CPU_state cpu = {};
 uint64_t g_nr_guest_inst = 0;
-bool is_jump = false;
 static uint64_t g_timer = 0; // unit: us
 static bool g_print_step = false;
 
@@ -47,18 +46,13 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #endif
 }
 
-IFDEF(CONFIG_ITRACE, RingBuf* inst_rb);
+IFDEF(CONFIG_ITRACE, RingBuf
+* inst_rb);
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
   s->snpc = pc;
   isa_exec_once(s);
-
-#ifdef CONFIG_FTRACE
-  if(is_jump)
-
-#endif
-  is_jump = false;
   cpu.pc = s->dnpc;
 #ifdef CONFIG_ITRACE
   char *p = s->logbuf;
@@ -113,6 +107,7 @@ static void statistic() {
   else Log("Finish running in less than 1 us and can not calculate the simulation frequency");
   IFDEF(CONFIG_ITRACE, delete_rb(inst_rb));
   IFDEF(CONFIG_MTRACE, delete_rb(memory_rb));
+  IFDEF(CONFIG_FTRACE, delete_func_stack());
 }
 
 void assert_fail_msg() {

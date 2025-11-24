@@ -159,6 +159,11 @@ config FTRACE
   bool "Enable function tracer"
   default y
 
+config FTRACE_LINES
+  depends on ITRACE
+  int "Function stack max lines"
+  default 20
+
 config ITRACE
   depends on TRACE && TARGET_NATIVE_ELF && ENGINE_INTERPRETER
   bool "Enable instruction tracer"

@@ -97,15 +97,26 @@ void delete_rb(RingBuf *rb);
 
 typedef struct {
   char *name;         // 函数名
-  vaddr_t value;     // 函数地址
-  unsigned char info; // st_info
+  vaddr_t value;      // 函数地址
+  size_t size;
 } FuncSymbol; // 符号表
 
 void init_readelf(const char *elf_file);
 
 typedef struct {
-  int data[100];
-  int top;
+  char **data;
+  int top;      // 栈顶
+  int capacity; // 当前容量
 } FuncStack;
+
+extern FuncStack *func_stack;
+
+void init_func_stack(int initCap);
+
+void delete_func_stack();
+
+void push_func_stack(vaddr_t pc, vaddr_t dnpc);
+
+void pop_func_stack(vaddr_t pc, vaddr_t dnpc);
 
 #endif

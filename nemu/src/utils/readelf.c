@@ -5,6 +5,7 @@
 #include <utils.h>
 
 static FuncSymbol *func_symbol; // 函数符号表
+static int func_cnt; // 符号表行数
 
 void print_elf_header(const Elf32_Ehdr *hdr) {
   printf("Magic:   ");
@@ -77,7 +78,7 @@ FuncSymbol *parse_func_symbol(int fd, Elf32_Shdr *shdrs, int shnum, int *out_cou
 
         funcs[cnt].name = strdup(name);
         funcs[cnt].value = sym->st_value;
-        funcs[cnt].info = sym->st_info;
+        funcs[cnt].size = sym->st_size;
 
         cnt++;
       }
@@ -91,6 +92,14 @@ FuncSymbol *parse_func_symbol(int fd, Elf32_Shdr *shdrs, int shnum, int *out_cou
   }
 
   return NULL;
+}
+
+char *get_function_symbol(vaddr_t addr) {
+  for (int i = 0; i < func_cnt; i++) {
+    if (addr >= func_symbol[i].value && addr < (func_symbol[i].value + func_symbol[i].size))
+      return func_symbol[i].name;
+  }
+  return " ";
 }
 
 void init_readelf(const char *elf_file) {
@@ -122,15 +131,15 @@ void init_readelf(const char *elf_file) {
   Assert(ret > 0, "Cannot parse program headers in elf file %s", elf_file);
   printf("%s", shstr);
 
-  int func_cnt;
   // step4. 解析 符号表 (.symtab)
   func_symbol = parse_func_symbol(fd, shdrs, ehdr.e_shnum, &func_cnt);
 
-  for (int i = 0; i < func_cnt; i++) {
-    printf("%-10s  0x%08x\n",
-           func_symbol[i].name,
-           func_symbol[i].value);
-  }
+//  for (int i = 0; i < func_cnt; i++) {
+//    printf("%-10s %lu 0x%08x\n",
+//           func_symbol[i].name,
+//           func_symbol[i].size,
+//           func_symbol[i].value);
+//  }
 
   close(fd);
   free(shstr);
@@ -138,6 +147,91 @@ void init_readelf(const char *elf_file) {
   Log("Parse elf file successfully :)");
 }
 
-static FuncStack *func_stack; // 函数调用栈
 
-void
+FuncStack *func_stack; // 函数调用栈
+
+void init_func_stack(int initCap) {
+  func_stack = malloc(sizeof(FuncStack));
+  Assert(func_stack != NULL, "Failed to allocate func_stack");
+
+  func_stack->data = (char **) malloc(sizeof(char *) * initCap);
+  Assert(func_stack->data != NULL, "Failed to allocate func_stack->data");
+
+  func_stack->top = -1;
+  func_stack->capacity = initCap;
+}
+
+static void expandStack() {
+  func_stack->capacity *= 2;
+  func_stack->data = (char **) realloc(func_stack->data, sizeof(char *) * func_stack->capacity);
+}
+
+void delete_func_stack() {
+  if (func_stack == NULL) return;
+
+  for (int i = 0; i <= func_stack->top; i++) {
+    free(func_stack->data[i]);
+  }
+
+  free(func_stack->data);
+  free(func_stack);
+  func_stack = NULL;
+}
+
+void push_func_stack(vaddr_t pc, vaddr_t dnpc) {
+  if (func_stack->top + 1 == func_stack->capacity) {
+    expandStack();
+  }
+  func_stack->top++;
+
+  char buf[256];
+  char *p = buf;
+
+  p += snprintf(p, sizeof(buf) - (p - buf), "0x%x: ", pc);
+
+  int indent = func_stack->top * 2;
+  if (indent > 0) {
+    if (indent >= sizeof(buf) - (p - buf)) indent = sizeof(buf) - (p - buf) - 1;
+    memset(p, ' ', indent);
+    p += indent;
+  }
+
+  p += snprintf(p, sizeof(buf) - (p - buf),
+                "call [%s@0x%x]\n",
+                get_function_symbol(dnpc), dnpc);
+
+  func_stack->data[func_stack->top] = strdup(buf);
+
+  log_write("%s", buf);
+}
+
+
+void pop_func_stack(vaddr_t pc, vaddr_t dnpc) {
+  if (func_stack->top < 0) {
+    printf("0x%x: ret [%s@0x%x] (stack empty?)\n",
+           pc, get_function_symbol(dnpc), dnpc);
+    return;
+  }
+
+  char buf[256];
+  char *p = buf;
+
+  p += snprintf(p, sizeof(buf) - (p - buf), "0x%x", pc);
+
+  int indent = (func_stack->top + 1) * 2;
+  if (indent > 0) {
+    if (indent >= sizeof(buf) - (p - buf)) indent = sizeof(buf) - (p - buf) - 1;
+    memset(p, ' ', indent);
+    p += indent;
+  }
+
+  p += snprintf(p, sizeof(buf) - (p - buf),
+                "ret [%s]\n",
+                get_function_symbol(dnpc));
+
+  log_write("%s", buf);
+
+  free(func_stack->data[func_stack->top]);
+  func_stack->data[func_stack->top] = NULL;
+  func_stack->top--;
+}
