@@ -26,6 +26,7 @@ typedef concat(__GUEST_ISA__, _ISADecodeInfo) ISADecodeInfo;
 
 // monitor
 extern unsigned char isa_logo[];
+extern RingBuf *inst_rb;
 void init_isa();
 
 // reg

@@ -20,7 +20,9 @@
 
 // ----------- state -----------
 
-enum { NEMU_RUNNING, NEMU_STOP, NEMU_END, NEMU_ABORT, NEMU_QUIT };
+enum {
+  NEMU_RUNNING, NEMU_STOP, NEMU_END, NEMU_ABORT, NEMU_QUIT
+};
 
 typedef struct {
   int state;
@@ -73,5 +75,17 @@ uint64_t get_time();
     log_write(__VA_ARGS__); \
   } while (0)
 
+typedef struct {
+  size_t capacity;  // 缓冲区最大值
+  size_t head;      // 写入位置
+  size_t count;     // 有效行数
+  char **lines;     // 动态字符串
+} RingBuf;
+
+RingBuf *init_rb(size_t capacity, const char *name);
+
+void write_rb(RingBuf *rb, const char *text);
+
+void delete_rb(RingBuf *rb);
 
 #endif

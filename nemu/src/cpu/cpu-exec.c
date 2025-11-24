@@ -41,16 +41,13 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
   if (g_print_step) { IFDEF(CONFIG_ITRACE, puts(_this->logbuf)); }
   IFDEF(CONFIG_DIFFTEST, difftest_step(_this->pc, dnpc));
 #ifdef CONFIG_WATCHPOINT
-  bool stop = false;
-
-  stop = comp_wp();
-
-  // 这里需要多判断END情况, 否则会覆盖程序状态
-  if (nemu_state.state != NEMU_END && stop) {
-    nemu_state.state = NEMU_STOP;
-  }
+  if (nemu_state.state != NEMU_END && comp_wp()) nemu_state.state = NEMU_STOP;
 #endif
 }
+
+#ifdef CONFIG_ITRACE
+RingBuf *inst_rb;
+#endif
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
@@ -80,6 +77,7 @@ static void exec_once(Decode *s, vaddr_t pc) {
   void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
   disassemble(p, s->logbuf + sizeof(s->logbuf) - p,
       MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc), (uint8_t *)&s->isa.inst, ilen);
+  write_rb(inst_rb, s->logbuf);
 #endif
 }
 
@@ -89,6 +87,7 @@ static void execute(uint64_t n) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst++;
     trace_and_difftest(&s, cpu.pc);
+    memset(s.logbuf, '\0', sizeof(s.logbuf));
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
   }
@@ -106,6 +105,7 @@ static void statistic() {
   NUMBERIC_FMT
   " inst/s", g_nr_guest_inst * 1000000 / g_timer);
   else Log("Finish running in less than 1 us and can not calculate the simulation frequency");
+  
 }
 
 void assert_fail_msg() {
