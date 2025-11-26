@@ -4,6 +4,8 @@
 #include <common.h>
 #include <utils.h>
 
+#ifdef CONFIG_FTRACE
+
 static FuncSymbol *func_symbol; // 函数符号表
 static int func_cnt; // 符号表行数
 
@@ -147,7 +149,6 @@ void init_readelf(const char *elf_file) {
   Log("Parse elf file successfully :)");
 }
 
-
 FuncStack *func_stack; // 函数调用栈
 
 void init_func_stack(int initCap) {
@@ -232,3 +233,13 @@ void pop_func_stack(vaddr_t pc, vaddr_t dnpc) {
 
   func_stack->top--;
 }
+
+#else
+
+void push_func_stack(vaddr_t pc, vaddr_t dnpc) {
+}
+
+void pop_func_stack(vaddr_t pc, vaddr_t dnpc) {
+}
+
+#endif

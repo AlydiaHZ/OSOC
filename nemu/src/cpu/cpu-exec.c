@@ -87,7 +87,7 @@ static void execute(uint64_t n) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst++;
     trace_and_difftest(&s, cpu.pc);
-    memset(s.logbuf, '\0', sizeof(s.logbuf));
+    IFDEF(CONFIG_ITRACE, memset(s.logbuf, '\0', sizeof(s.logbuf)));
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
   }
@@ -112,7 +112,7 @@ static void statistic() {
 
 void assert_fail_msg() {
   isa_reg_display();
-  print_rb(inst_rb);
+  IFDEF(CONFIG_ITRACE,print_rb(inst_rb));
   statistic();
 }
 

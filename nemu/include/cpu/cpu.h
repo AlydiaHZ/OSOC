@@ -18,11 +18,6 @@
 
 #include <common.h>
 
-enum {
-  JUMP_NONE, JUMP_RETURN, JUMP_CALL
-};
-extern int jump_state;
-
 void cpu_exec(uint64_t n);
 
 void set_nemu_state(int state, vaddr_t pc, int halt_ret);

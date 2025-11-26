@@ -118,9 +118,8 @@ void init_monitor(int argc, char *argv[]) {
   IFDEF(CONFIG_ITRACE, inst_rb = init_rb(CONFIG_ITRACE_RINGBUF_LINES, "instruction"));
 
   /* Function trace */
-  init_readelf(elf_file);
-
-  init_func_stack(CONFIG_FTRACE_LINES);
+  IFDEF(CONFIG_FTRACE, init_readelf(elf_file));
+  IFDEF(CONFIG_FTRACE, init_func_stack(CONFIG_FTRACE_LINES));
 
   /* Initialize devices. */
   IFDEF(CONFIG_DEVICE, init_device());
