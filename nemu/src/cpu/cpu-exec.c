@@ -16,6 +16,7 @@
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
+#include <device/map.h>
 #include <memory/paddr.h>
 #include <locale.h>
 
@@ -46,8 +47,7 @@ static void trace_and_difftest(Decode *_this, vaddr_t dnpc) {
 #endif
 }
 
-IFDEF(CONFIG_ITRACE, RingBuf
-* inst_rb);
+IFDEF(CONFIG_ITRACE, RingBuf* inst_rb);
 
 static void exec_once(Decode *s, vaddr_t pc) {
   s->pc = pc;
@@ -96,17 +96,13 @@ static void execute(uint64_t n) {
 static void statistic() {
   IFNDEF(CONFIG_TARGET_AM, setlocale(LC_NUMERIC, ""));
 #define NUMBERIC_FMT MUXDEF(CONFIG_TARGET_AM, "%", "%'") PRIu64
-  Log("host time spent = "
-  NUMBERIC_FMT
-  " us", g_timer);
-  Log("total guest instructions = "
-  NUMBERIC_FMT, g_nr_guest_inst);
-  if (g_timer > 0) Log("simulation frequency = "
-  NUMBERIC_FMT
-  " inst/s", g_nr_guest_inst * 1000000 / g_timer);
+  Log("host time spent = " NUMBERIC_FMT " us", g_timer);
+  Log("total guest instructions = " NUMBERIC_FMT, g_nr_guest_inst);
+  if (g_timer > 0) Log("simulation frequency = " NUMBERIC_FMT " inst/s", g_nr_guest_inst * 1000000 / g_timer);
   else Log("Finish running in less than 1 us and can not calculate the simulation frequency");
   IFDEF(CONFIG_ITRACE, delete_rb(inst_rb));
   IFDEF(CONFIG_MTRACE, delete_rb(memory_rb));
+  IFDEF(CONFIG_DTRACE, delete_rb(device_rb));
   IFDEF(CONFIG_FTRACE, delete_func_stack());
 }
 

@@ -154,6 +154,16 @@ config MTRACE_RINGBUF_LINES
   int "Memory ringbuffer max lines"
   default 20
 
+config DTRACE
+  depends on TRACE
+  bool "Enable device tracer"
+  default y
+
+config DTRACE_RINGBUF_LINES
+  depends on DTRACE
+  int "Device ringbuffer max lines"
+  default 20
+
 config FTRACE
   depends on TRACE
   bool "Enable function tracer"
