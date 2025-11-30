@@ -178,6 +178,7 @@ static void vformat(put_fn putc, void *ctx, const char *fmt, va_list ap) {
           unsigned v = va_arg(ap, unsigned);
           out_hex(putc, ctx, v, width, zero_pad);
         }
+        break;
       }
       case 'p': {
         void *ptr = va_arg(ap, void *);
