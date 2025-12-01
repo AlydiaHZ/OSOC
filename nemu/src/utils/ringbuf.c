@@ -1,8 +1,6 @@
 #include <common.h>
 #include <stdarg.h>
 
-#ifdef CONFIG_ITRACE
-
 RingBuf *init_rb(size_t capacity, const char *name) {
   RingBuf *rb = malloc(sizeof (RingBuf));
   Assert(rb, "failed to create ringbuffer");
@@ -73,5 +71,3 @@ void print_rb(const RingBuf *rb) {
     log_write("%s\n", read_rb(rb, i));
   }
 }
-
-#endif
