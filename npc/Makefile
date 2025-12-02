@@ -24,7 +24,7 @@ VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += -output-split 15000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
-IMG ?= $(abspath ./resource/sum.bin)
+IMG ?=
 LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
 BIN_OPTIONS += -i $(IMG)
 BIN_OPTIONS += -l $(LOG)

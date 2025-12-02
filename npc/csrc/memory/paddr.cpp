@@ -1,5 +1,6 @@
 #include <memory/paddr.h>
 #include <memory/host.h>
+#include <device/device.h>
 
 static uint8_t pmem[CONFIG_MSIZE]
 PG_ALIGN = {};
@@ -33,16 +34,15 @@ uint32_t paddr_fetch(paddr_t addr, int len) {
 
 uint32_t paddr_read(paddr_t addr, int len) {
   if (likely(in_pmem(addr))) return pmem_read(addr, len);
+  IFDEF(CONFIG_DEVICE, return read_device(addr, len));
   printf("read  ");
   out_of_bound(addr);
   return 0;
 }
 
 void paddr_write(paddr_t addr, int len, word_t data) {
-  if (likely(in_pmem(addr))) {
-    pmem_write(addr, len, data);
-    return;
-  }
+  if (likely(in_pmem(addr))) {return pmem_write(addr, len, data);}
+  IFDEF(CONFIG_DEVICE, return write_device(addr, len, data));
   printf("write ");
   out_of_bound(addr);
 }

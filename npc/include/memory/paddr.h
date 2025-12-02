@@ -18,4 +18,8 @@ word_t paddr_read(paddr_t addr, int len);
 
 void paddr_write(paddr_t addr, int len, word_t data);
 
+#define PAGE_SHIFT        12
+#define PAGE_SIZE         (1ul << PAGE_SHIFT)
+#define PAGE_MASK         (PAGE_SIZE - 1)
+
 #endif //NPC_PADDR_H

@@ -1,5 +1,6 @@
 #include "common.h"
 #include <memory/paddr.h>
+#include <device/device.h>
 #include <getopt.h>
 #include <utils.h>
 
@@ -32,7 +33,7 @@ static long load_img() {
   fseek(fp, 0, SEEK_END);
   long size = ftell(fp);
 
-  Log("The image is %s, size = %ld\n", img_file, size);
+  Log("The image is %s, size = %ld", img_file, size);
 
   fseek(fp, 0, SEEK_SET);
   int ret = fread(guest_to_host(RESET_VECTOR), size, 1, fp);
@@ -78,4 +79,7 @@ void init_monitor(int argc, char *argv[]) {
 
   // 导入内存
   load_img();
+
+  // 初始化设备
+  IFDEF(CONFIG_DEVICE, init_deivce());
 }
