@@ -5,8 +5,6 @@
 #define SYNC_ADDR (VGACTL_ADDR + 4)
 
 static int w, h = 0;
-static uint32_t *fb = (uint32_t * )(uintptr_t)
-FB_ADDR;
 
 void __am_gpu_init() {
   uint32_t config = inl(VGACTL_ADDR + 0);
@@ -27,7 +25,7 @@ void __am_gpu_fbdraw(AM_GPU_FBDRAW_T *ctl) {
       for (int i = 0; i < ctl->w; i++) {
         int fb_index = (ctl->y + j) * w + (ctl->x + i);
         int src_index = j * ctl->w + i;
-        fb[fb_index] = ((uint32_t *) ctl->pixels)[src_index];
+        outl(FB_ADDR + fb_index * 4, ((uint32_t *) ctl->pixels)[src_index]);
       }
     }
   }

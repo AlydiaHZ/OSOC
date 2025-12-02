@@ -1,4 +1,5 @@
 #include <common.h>
+#include <stdlib.h>
 #include <stdarg.h>
 
 RingBuf *init_rb(size_t capacity, const char *name) {
