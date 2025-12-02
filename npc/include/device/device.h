@@ -36,7 +36,7 @@ uint32_t read_device(paddr_t addr, int len);
 void write_device(paddr_t addr, int len, word_t data);
 
 void init_serial();
-
+void init_timer();
 void init_deivce();
 
 #endif //NPC_DEVICE_H

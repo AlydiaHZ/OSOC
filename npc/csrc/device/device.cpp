@@ -90,4 +90,5 @@ void write_device(paddr_t addr, int len, word_t data) {
 void init_deivce() {
   init_space();
   IFDEF(CONFIG_HAS_SERIAL, init_serial());
+  IFDEF(CONFIG_HAS_TIMER, init_timer());
 }
