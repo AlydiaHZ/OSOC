@@ -1,39 +1,7 @@
-/***************************************************************************************
-* Copyright (c) 2014-2024 Zihao Yu, Nanjing University
-*
-* NEMU is licensed under Mulan PSL v2.
-* You can use this software according to the terms and conditions of the Mulan PSL v2.
-* You may obtain a copy of Mulan PSL v2 at:
-*          http://license.coscl.org.cn/MulanPSL2
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*
-* See the Mulan PSL v2 for more details.
-***************************************************************************************/
-
 #ifndef __UTILS_H__
 #define __UTILS_H__
 
 #include <common.h>
-
-// ----------- state -----------
-
-enum {
-  NPC_RUNNING, NPC_STOP, NPC_END, NPC_ABORT, NPC_QUIT
-};
-
-typedef struct {
-  int state;
-  uint32_t halt_ret;
-} NPCState;
-
-extern NPCState npc_state;
-
-// ----------- timer -----------
-
-uint64_t get_time();
 
 // ----------- log -----------
 
@@ -56,25 +24,34 @@ uint64_t get_time();
 #define ANSI_NONE       "\33[0m"
 
 #define ANSI_FMT(str, fmt) fmt str ANSI_NONE
+#define FMT_WORD  "0x%08" PRIx32
+#define FMT_PADDR "0x%08" PRIx32
 
-void init_log(const char *log_file);
-
-#define log_write(...)  \
+#define log_write(...) \
   do { \
-    extern FILE* log_fp; \
-    extern bool log_enable(); \
-    if (log_enable() && log_fp != NULL) { \
+    extern FILE *log_fp; \
+    if (CONFIG_TRACE && log_fp != NULL) { \
       fprintf(log_fp, __VA_ARGS__); \
       fflush(log_fp); \
     } \
   } while (0)
 
-
-#define _Log(...) \
+#define _Log(color, fmt, ...) \
   do { \
-    printf(__VA_ARGS__); \
-    log_write(__VA_ARGS__); \
-  } while (0)
+    printf(ANSI_FMT("[%s:%d:%s] " fmt,  color) "\n", __FILE__, __LINE__, __func__,  ##__VA_ARGS__); \
+    log_write("[%s:%d:%s] " fmt "\n", __FILE__, __LINE__, __func__,  ##__VA_ARGS__); \
+  } while(0)
 
+#define Log(fmt, ...)   _Log(ANSI_FG_BLUE, fmt, ##__VA_ARGS__)
+
+#define Error(fmt, ...) _Log(ANSI_FG_RED , fmt, ##__VA_ARGS__)
+
+#define Assert(cond, fmt, ...) \
+  do { \
+    if(!(cond)) { \
+      Error(fmt, ## __VA_ARGS__); \
+      assert(cond); \
+    } \
+  } while(0)
 
 #endif
