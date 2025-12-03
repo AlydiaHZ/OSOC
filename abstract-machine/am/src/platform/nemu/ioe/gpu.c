@@ -7,13 +7,13 @@
 static int w, h = 0;
 
 void __am_gpu_init() {
+}
+
+void __am_gpu_config(AM_GPU_CONFIG_T *cfg) {
   uint32_t config = inl(VGACTL_ADDR + 0);
   h = config & 0xffff;
   w = config >> 16;
   outl(SYNC_ADDR, 1);
-}
-
-void __am_gpu_config(AM_GPU_CONFIG_T *cfg) {
   *cfg = (AM_GPU_CONFIG_T) {.present = true, .has_accel = false, .width = w, .height = h, .vmemsz = 0};
 }
 

@@ -1,5 +1,6 @@
 #include <device/device.h>
 #include <common.h>
+#include <utils.h>
 
 static uint32_t *timer_base = NULL;
 
@@ -14,5 +15,5 @@ static void timer_callback(uint32_t offset, int len, bool is_write) {
 
 void init_timer() {
   timer_base = (uint32_t *) new_space(8);
-  add_device("timer", CONFIG_RTC_MMIO, timer_base, 8, timer_callback);
+  add_device("timer", CONFIG_TIMER_MMIO, timer_base, 8, timer_callback);
 }

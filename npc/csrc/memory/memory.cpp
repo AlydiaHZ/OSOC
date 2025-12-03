@@ -1,6 +1,7 @@
 #include <memory/paddr.h>
 #include <memory/host.h>
 #include <device/device.h>
+#include <utils.h>
 
 static uint8_t pmem[CONFIG_MSIZE]
 PG_ALIGN = {};
@@ -11,13 +12,11 @@ uint8_t *guest_to_host(uint32_t paddr) {
 
 static uint32_t pmem_read(paddr_t addr, int len) {
   uint32_t ret = host_read(guest_to_host(addr), len);
-//  printf("memory[0x%08x] = 0x%08x", addr, ret);
   return ret;
 }
 
 static void pmem_write(paddr_t addr, int len, word_t data) {
   host_write(guest_to_host(addr), len, data);
-//  printf("memory[0x%08x] = 0x%08x", addr, data);
 }
 
 static void out_of_bound(paddr_t addr) {
@@ -45,6 +44,22 @@ void paddr_write(paddr_t addr, int len, word_t data) {
   IFDEF(CONFIG_DEVICE, return write_device(addr, len, data));
   printf("write ");
   out_of_bound(addr);
+}
+
+void init_img(const char *img_file) {
+  FILE *fp = fopen(img_file, "rb");
+  Assert(fp, "Can not open '%s'", img_file);
+
+  fseek(fp, 0, SEEK_END);
+  long size = ftell(fp);
+
+  Log("Using image: %s, size = %ld", img_file, size);
+
+  fseek(fp, 0, SEEK_SET);
+  int ret = fread(guest_to_host(RESET_VECTOR), size, 1, fp);
+  assert(ret == 1);
+
+  fclose(fp);
 }
 
 // DPI-C

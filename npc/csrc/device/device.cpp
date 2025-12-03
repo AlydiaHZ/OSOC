@@ -1,14 +1,14 @@
 #include <memory/host.h>
 #include <memory/paddr.h>
 #include <device/device.h>
-#include <stdlib.h>
+#include <common.h>
+#include <utils.h>
 
 // === 设备物理地址 ===
 #define IO_SPACE_MAX (32 * 1024 * 1024)
 
 static uint8_t *io_space = NULL;
 static uint8_t *p_space = NULL;
-
 uint8_t *new_space(int size) {
   uint8_t *p = p_space;
   size = (size + (PAGE_SIZE - 1)) & ~PAGE_MASK;

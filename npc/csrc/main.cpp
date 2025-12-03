@@ -7,29 +7,6 @@
 
 static char *log_file = NULL;
 static char *img_file = NULL;
-FILE *log_fp;
-
-static void init_img() {
-  FILE *fp = fopen(img_file, "rb");
-  Assert(fp, "Can not open '%s'", img_file);
-
-  fseek(fp, 0, SEEK_END);
-  long size = ftell(fp);
-
-  Log("Using image: %s, size = %ld", img_file, size);
-
-  fseek(fp, 0, SEEK_SET);
-  int ret = fread(guest_to_host(RESET_VECTOR), size, 1, fp);
-  assert(ret == 1);
-
-  fclose(fp);
-}
-
-static void init_log() {
-  log_fp = fopen(log_file, "w");
-  Assert(log_fp, "Can not open %s", log_file);
-  Log("Using log file: %s", log_file);
-}
 
 void parse_argv(int argc, char *argv[]) {
   struct option long_options[] = {
@@ -60,15 +37,16 @@ int main(int argc, char **argv) {
   parse_argv(argc, argv);
 
   // 初始化日志
-  init_log();
+  init_log(log_file);
 
   // 导入内存
-  init_log();
+  init_img(img_file);
 
   // 初始化设备
   IFDEF(CONFIG_DEVICE, init_deivce());
 
-//  cpu_start(argc, argv);
+  // 运行处理器
+  init_cpu(argc, argv);
 
-  return 0;
+  return is_exit_status_bad();
 }

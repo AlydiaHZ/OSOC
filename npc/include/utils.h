@@ -3,8 +3,22 @@
 
 #include <common.h>
 
-// ----------- log -----------
+// state
+enum {
+  NPC_RUNNING, NPC_END, NPC_ABORT, NPC_QUIT, NPC_STOP
+};
 
+typedef struct {
+  int state;
+  int halt_ret;
+} NPC_State;
+
+extern NPC_State npc_state;
+
+// timer
+uint64_t get_time();
+
+// log
 #define ANSI_FG_BLACK   "\33[1;30m"
 #define ANSI_FG_RED     "\33[1;31m"
 #define ANSI_FG_GREEN   "\33[1;32m"
@@ -27,10 +41,13 @@
 #define FMT_WORD  "0x%08" PRIx32
 #define FMT_PADDR "0x%08" PRIx32
 
+void init_log(const char *log_file);
+
 #define log_write(...) \
   do { \
     extern FILE *log_fp; \
-    if (CONFIG_TRACE && log_fp != NULL) { \
+    extern bool need_log(); \
+    if (need_log() && log_fp != NULL) { \
       fprintf(log_fp, __VA_ARGS__); \
       fflush(log_fp); \
     } \
@@ -50,8 +67,12 @@
   do { \
     if(!(cond)) { \
       Error(fmt, ## __VA_ARGS__); \
+      extern void assert_fail_msg(); \
+      assert_fail_msg();          \
       assert(cond); \
     } \
   } while(0)
+
+#define panic(...) Assert(0, ##__VA_ARGS__);
 
 #endif
