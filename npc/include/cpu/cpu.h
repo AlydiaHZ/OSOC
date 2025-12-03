@@ -4,8 +4,11 @@
 #include "Vtop___024root.h"
 
 extern VlUnpacked<IData, 32> gpr;
+extern uint32_t pc;
 
 void init_cpu(int argc, char **argv);
+
+void sim_start(uint64_t n);
 
 int is_exit_status_bad();
 

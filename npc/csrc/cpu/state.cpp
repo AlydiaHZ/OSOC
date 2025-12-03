@@ -7,8 +7,8 @@ NPC_State npc_state = {
 };
 
 int is_exit_status_bad() {
-  return !(npc_state.state == NPC_END && npc_state.halt_ret == 0) ||
-         (npc_state.state == NPC_QUIT);
+  return !((npc_state.state == NPC_END && npc_state.halt_ret == 0) ||
+         (npc_state.state == NPC_QUIT));
 }
 
 extern "C" void ebreak() {

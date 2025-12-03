@@ -24,8 +24,9 @@ VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += -output-split 15000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
-IMG ?= $(abspath ./resource/mem.bin)
+IMG ?= $(abspath ./resource/add.bin)
 LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
+#BIN_OPTIONS += -b
 BIN_OPTIONS += -i $(IMG)
 BIN_OPTIONS += -l $(LOG)
 
@@ -51,6 +52,7 @@ include $(NPC_HOME)/scripts/config.mk
 
 INCFLAGS = $(addprefix -I, $(INC_PATH))
 CXXFLAGS += $(INCFLAGS) -DTOP_NAME="\"V$(TOPNAME)\"" -fmacro-prefix-map=$(abspath .)=src
+LDFLAGS += -lreadline
 
 $(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
 	@mkdir -p $(OBJ_DIR)

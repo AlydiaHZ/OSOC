@@ -73,6 +73,6 @@ void init_log(const char *log_file);
     } \
   } while(0)
 
-#define panic(...) Assert(0, ##__VA_ARGS__);
+#define panic(...) Assert(0, ##__VA_ARGS__)
 
 #endif

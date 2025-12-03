@@ -5,4 +5,6 @@
 
 void reg_display();
 
+word_t reg_str2val(const char *s, bool *success);
+
 #endif
