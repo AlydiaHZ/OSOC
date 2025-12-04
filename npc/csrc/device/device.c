@@ -78,10 +78,13 @@ static void invoke_callback(io_callback_t c, paddr_t offset, int len, bool is_wr
   if (c != NULL) { c(offset, len, is_write); }
 }
 
+extern bool skip_diff;
+
 uint32_t read_device(paddr_t addr, int len) {
   IOMap* device = fetch_mmio_device(addr);
   check_bound(device, addr);
   IFDEF(CONFIG_DTRACE, write_rb(device_rb, "read  device[%d]", addr));
+  IFDEF(CONFIG_DIFFTEST, skip_diff = true);
   paddr_t offset = addr - device->low;
   invoke_callback(device->callback, offset, len, false); // prepare data to read
   word_t ret = host_read(device->space + offset, len);
@@ -92,6 +95,7 @@ void write_device(paddr_t addr, int len, word_t data) {
   IOMap* device = fetch_mmio_device(addr);
   check_bound(device, addr);
   IFDEF(CONFIG_DTRACE, write_rb(device_rb, "write device[%d] = %d", addr, data));
+  IFDEF(CONFIG_DIFFTEST, skip_diff = true);
   paddr_t offset = addr - device->low;
   host_write(device->space + offset, len, data);
   invoke_callback(device->callback, offset, len, true);
@@ -103,5 +107,6 @@ void init_deivce() {
   IFDEF(CONFIG_HAS_TIMER, init_timer());
 }
 void delete_device() {
+  Log("Delete device");
   free(io_space);
 }

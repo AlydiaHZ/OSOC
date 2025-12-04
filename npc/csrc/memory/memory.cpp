@@ -5,7 +5,7 @@
 
 IFDEF(CONFIG_MTRACE, extern RingBuf* memory_rb);
 
-static uint8_t pmem[CONFIG_MSIZE] PG_ALIGN = {};
+uint8_t pmem[CONFIG_MSIZE] PG_ALIGN = {};
 
 uint8_t *guest_to_host(uint32_t paddr) {return pmem + paddr - CONFIG_MBASE;}
 
@@ -45,7 +45,7 @@ void paddr_write(paddr_t addr, int len, word_t data) {
   out_of_bound(addr);
 }
 
-void init_mem(const char *img_file) {
+long init_mem(const char *img_file) {
   FILE *fp = fopen(img_file, "rb");
   Assert(fp, "Can not open '%s'", img_file);
 
@@ -59,6 +59,8 @@ void init_mem(const char *img_file) {
   assert(ret == 1);
 
   fclose(fp);
+
+  return size;
 }
 
 // DPI-C

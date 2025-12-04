@@ -5,10 +5,12 @@
 #include <getopt.h>
 #include <utils.h>
 #include <sdb/sdb.h>
+#include <difftest/difftest.h>
 
 static char *log_file = NULL;
 static char *img_file = NULL;
 static char *elf_file = NULL;
+static char *diff_file = NULL;
 
 extern bool batch_mode;
 
@@ -23,13 +25,14 @@ void parse_argv(int argc, char *argv[]) {
     {"img",   required_argument, NULL, 'i'},
     {"log",   required_argument, NULL, 'l'},
     {"elf",   required_argument, NULL, 'e'},
+    {"diff",  required_argument, NULL, 'd'},
     {0,       0,                 0,    0}
   };
 
   int opt;
   int option_index = 0;
 
-  while ((opt = getopt_long(argc, argv, "bi:e:l:", long_options, &option_index)) != -1) {
+  while ((opt = getopt_long(argc, argv, "bi:e:l:d:", long_options, &option_index)) != -1) {
     switch (opt) {
       case 'b':
         batch_mode = true;
@@ -43,6 +46,9 @@ void parse_argv(int argc, char *argv[]) {
       case 'l':
         log_file = optarg;
         break;
+      case 'd':
+        diff_file = optarg;
+        break;
       default:
         break;
     }
@@ -50,6 +56,8 @@ void parse_argv(int argc, char *argv[]) {
 }
 
 void init_disasm();
+
+long img_size;
 
 int main(int argc, char **argv) {
   // 解析参数
@@ -59,7 +67,7 @@ int main(int argc, char **argv) {
   init_log(log_file);
 
   // 导入内存
-  init_mem(img_file);
+  img_size = init_mem(img_file);
 
   // 指令追踪
   IFDEF(CONFIG_ITRACE, inst_rb = init_rb(CONFIG_ITRACE_RINGBUF_LINES, "instruction"));
@@ -85,6 +93,9 @@ int main(int argc, char **argv) {
 
   // 初始化处理器
   init_cpu(argc, argv);
+
+  // difftest
+  IFDEF(CONFIG_DIFFTEST, init_difftest(diff_file));
 
   // sdb 循环
   sdb_loop();

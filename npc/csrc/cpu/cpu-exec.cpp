@@ -2,6 +2,7 @@
 #include "verilated.h"
 #include "common.h"
 #include "register/register.h"
+#include "difftest/difftest.h"
 #include <sdb/sdb.h>
 #include <utils.h>
 #include <cpu/cpu.h>
@@ -30,22 +31,10 @@ uint64_t g_nr_guest_inst = 0; // 执行步长
 static uint64_t g_timer = 0; // unit: us
 static char logbuf[128]; // 日志
 
-static void trace_and_difftest() {
-#ifdef CONFIG_ITRACE
-  log_write("%s\n", logbuf);
-  if (single_print) puts(logbuf);
-#endif
-#ifdef CONFIG_WATCHPOINT
-  if (npc_state.state != NPC_END && comp_wp()) npc_state.state = NPC_STOP;
-#endif
-}
-
-IFDEF(CONFIG_ITRACE,
-extern RingBuf *inst_rb
-);
+IFDEF(CONFIG_ITRACE, extern RingBuf *inst_rb);
 
 void exec_once() {
-  uint32_t pc = top->io_pc;
+  pc = top->io_pc;
   uint32_t inst = top->io_inst;
 
   top->clock = 0;
@@ -55,6 +44,7 @@ void exec_once() {
 
   IFDEF(CONFIG_TRACE_WAVE, tfp->dump(timeCount++));
   uint32_t new_pc = top->io_pc;
+  gpr = top->rootp->top__DOT__gpr__DOT__regFile_ext__DOT__Memory;
 
 #ifdef CONFIG_ITRACE
   char *p = logbuf;
@@ -65,6 +55,8 @@ void exec_once() {
   void disassemble(char *str, int size, uint32_t pc, uint8_t *code, int nbyte);
   disassemble(p, logbuf + sizeof(logbuf) - p, pc, (uint8_t *)&inst, 4);
   write_rb(inst_rb, logbuf);
+  log_write("%s\n", logbuf);
+  if (single_print) puts(logbuf);
 #endif
 
 #ifdef CONFIG_FTRACE
@@ -74,6 +66,14 @@ void exec_once() {
     else
       push_func_stack(pc, new_pc);
   }
+#endif
+
+#ifdef CONFIG_WATCHPOINT
+  if (npc_state.state != NPC_END && comp_wp()) npc_state.state = NPC_STOP;
+#endif
+
+#ifdef CONFIG_DIFFTEST
+  difftest_step(pc, new_pc);
 #endif
 }
 
@@ -90,10 +90,7 @@ static void execute(uint64_t n) {
   if (n < SINGLE_PRINT_MAX) single_print = true;
   for (; n > 0; n--) {
     exec_once();
-    gpr = top->rootp->top__DOT__gpr__DOT__regFile_ext__DOT__Memory;
-    pc = top->io_pc;
     g_nr_guest_inst++;
-    trace_and_difftest();
     IFDEF(CONFIG_ITRACE, memset(logbuf, '\0', sizeof(logbuf)));
     if (npc_state.state != NPC_RUNNING) break;
   }

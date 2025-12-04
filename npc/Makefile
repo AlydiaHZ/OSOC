@@ -27,9 +27,10 @@ VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
 IMG ?= $(abspath ./resource/test.bin)
 ELF ?= $(abspath ./resource/test.elf)
+DIF ?= $(NEMU_HOME)/build/riscv32-nemu-interpreter-so
 LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
-BATCH ?= -b
-BIN_OPTIONS += $(BATCH) -i $(IMG) -l $(LOG) -e $(ELF)
+#BATCH ?= -b
+BIN_OPTIONS += $(BATCH) -i $(IMG) -l $(LOG) -e $(ELF) -d $(DIF)
 
 ifeq ($(CONFIG_NVBOARD), y)
 # rules for NVBoard
@@ -46,6 +47,7 @@ endif
 # project source
 VSRCS = $(shell cat ./vsrc/$(TOPNAME)/filelist.f | sed 's|^|./vsrc/$(TOPNAME)/|' | xargs realpath)
 CSRCS = $(shell find $(abspath ./csrc) -name "*.cpp")
+CSRCS += $(shell find $(abspath ./csrc) -name "*.c")
 
 
 # Include rules for menuconfig

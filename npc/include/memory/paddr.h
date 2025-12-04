@@ -18,7 +18,7 @@ word_t paddr_read(paddr_t addr, int len);
 
 void paddr_write(paddr_t addr, int len, word_t data);
 
-void init_mem(const char *img_file);
+long init_mem(const char *img_file);
 
 #define PAGE_SHIFT        12
 #define PAGE_SIZE         (1ul << PAGE_SHIFT)

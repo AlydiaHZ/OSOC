@@ -19,19 +19,31 @@
 #include <memory/paddr.h>
 
 __EXPORT void difftest_memcpy(paddr_t addr, void *buf, size_t n, bool direction) {
-  assert(0);
+  if (direction == DIFFTEST_TO_REF)
+    memcpy(guest_to_host(addr), buf, n);
+  else
+    memcpy(buf, guest_to_host(addr), n);
 }
 
 __EXPORT void difftest_regcpy(void *dut, bool direction) {
-  assert(0);
+  if (direction == DIFFTEST_TO_REF)
+    memcpy(&cpu.gpr, dut, sizeof(cpu.gpr));
+  else
+    memcpy(dut, &cpu.gpr, sizeof(cpu.gpr));
+}
+
+__EXPORT void difftest_pccpy(paddr_t *dut, bool direction) {
+  if (direction == DIFFTEST_TO_REF)
+    memcpy(&cpu.pc, dut, sizeof(cpu.pc));
+  else
+    memcpy(dut, &cpu.pc, sizeof(cpu.pc));
 }
 
 __EXPORT void difftest_exec(uint64_t n) {
-  assert(0);
+  cpu_exec(1);
 }
 
 __EXPORT void difftest_raise_intr(word_t NO) {
-  assert(0);
 }
 
 __EXPORT void difftest_init(int port) {
