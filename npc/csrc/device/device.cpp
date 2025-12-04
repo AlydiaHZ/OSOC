@@ -7,6 +7,8 @@
 // === 设备物理地址 ===
 #define IO_SPACE_MAX (32 * 1024 * 1024)
 
+extern RingBuf *device_rb;
+
 static uint8_t *io_space = NULL;
 static uint8_t *p_space = NULL;
 uint8_t *new_space(int size) {
@@ -61,6 +63,12 @@ static void check_bound(IOMap *map, paddr_t addr) {
   if (map == NULL) {
     Assert(map != NULL, "address (" FMT_PADDR ") is out of bound", addr);
   } else {
+#ifdef CONFIG_DTRACE
+    if(!(addr <= map->high && addr >= map->low)) {
+      print_rb(device_rb);
+      delete_rb(device_rb);
+    }
+#endif
     Assert(addr <= map->high && addr >= map->low, "address (" FMT_PADDR ") is out of bound {%s} [" FMT_PADDR ", " FMT_PADDR "]",
         addr, map->name, map->low, map->high);
   }
@@ -73,6 +81,7 @@ static void invoke_callback(io_callback_t c, paddr_t offset, int len, bool is_wr
 uint32_t read_device(paddr_t addr, int len) {
   IOMap* device = fetch_mmio_device(addr);
   check_bound(device, addr);
+  IFDEF(CONFIG_DTRACE, write_rb(device_rb, "read  device[%d]", addr));
   paddr_t offset = addr - device->low;
   invoke_callback(device->callback, offset, len, false); // prepare data to read
   word_t ret = host_read(device->space + offset, len);
@@ -82,6 +91,7 @@ uint32_t read_device(paddr_t addr, int len) {
 void write_device(paddr_t addr, int len, word_t data) {
   IOMap* device = fetch_mmio_device(addr);
   check_bound(device, addr);
+  IFDEF(CONFIG_DTRACE, write_rb(device_rb, "write device[%d] = %d", addr, data));
   paddr_t offset = addr - device->low;
   host_write(device->space + offset, len, data);
   invoke_callback(device->callback, offset, len, true);
@@ -91,4 +101,7 @@ void init_deivce() {
   init_space();
   IFDEF(CONFIG_HAS_SERIAL, init_serial());
   IFDEF(CONFIG_HAS_TIMER, init_timer());
+}
+void delete_device() {
+  free(io_space);
 }

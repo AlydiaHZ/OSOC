@@ -75,4 +75,52 @@ void init_log(const char *log_file);
 
 #define panic(...) Assert(0, ##__VA_ARGS__)
 
+// ringbuf
+typedef struct {
+  size_t capacity;  // 缓冲区最大值
+  size_t head;      // 写入位置
+  size_t count;     // 有效行数
+  char name[128];   // 缓冲区名字
+  char **lines;     // 动态字符串
+} RingBuf;
+
+RingBuf *init_rb(size_t capacity, const char *name);
+
+void write_rb(RingBuf *rb, const char *fmt, ...);
+
+void print_rb(const RingBuf *rb);
+
+void delete_rb(RingBuf *rb);
+
+// readelf
+typedef struct {
+  char *name;         // 函数名
+  paddr_t value;      // 函数地址
+  size_t size;
+} FuncSymbol; // 符号表
+
+void init_readelf(const char *elf_file);
+
+typedef struct {
+  paddr_t pc;    // 调用点
+  paddr_t dnpc;  // 被调用函数入口地址
+} FuncFrame;
+
+typedef struct {
+  FuncFrame *data;
+  int top;      // 栈顶
+  int capacity; // 当前容量
+} FuncStack;
+
+extern FuncStack *func_stack;
+
+void init_func_stack(int initCap);
+
+void delete_func_stack();
+
+void push_func_stack(paddr_t pc, paddr_t dnpc);
+
+void pop_func_stack(paddr_t pc, paddr_t dnpc);
+
 #endif
+

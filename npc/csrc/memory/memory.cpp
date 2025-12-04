@@ -3,21 +3,18 @@
 #include <device/device.h>
 #include <utils.h>
 
-static uint8_t pmem[CONFIG_MSIZE]
-PG_ALIGN = {};
+IFDEF(CONFIG_MTRACE, extern RingBuf* memory_rb);
 
-uint8_t *guest_to_host(uint32_t paddr) {
-  return pmem + paddr - CONFIG_MBASE;
-}
+static uint8_t pmem[CONFIG_MSIZE] PG_ALIGN = {};
+
+uint8_t *guest_to_host(uint32_t paddr) {return pmem + paddr - CONFIG_MBASE;}
 
 static uint32_t pmem_read(paddr_t addr, int len) {
   uint32_t ret = host_read(guest_to_host(addr), len);
   return ret;
 }
 
-static void pmem_write(paddr_t addr, int len, word_t data) {
-  host_write(guest_to_host(addr), len, data);
-}
+static void pmem_write(paddr_t addr, int len, word_t data) {host_write(guest_to_host(addr), len, data);}
 
 static void out_of_bound(paddr_t addr) {
   printf(ANSI_FG_RED "address = " FMT_PADDR " is out of bound of pmem [" FMT_PADDR ", " FMT_PADDR "]" ANSI_NONE "\n", addr, PMEM_LEFT, PMEM_RIGHT);
@@ -32,6 +29,7 @@ uint32_t paddr_fetch(paddr_t addr, int len) {
 }
 
 uint32_t paddr_read(paddr_t addr, int len) {
+  IFDEF(CONFIG_MTRACE, write_rb(memory_rb, "read  memory[%d]", addr));
   if (likely(in_pmem(addr))) return pmem_read(addr, len);
   IFDEF(CONFIG_DEVICE, return read_device(addr, len));
   printf("read  ");
@@ -40,13 +38,14 @@ uint32_t paddr_read(paddr_t addr, int len) {
 }
 
 void paddr_write(paddr_t addr, int len, word_t data) {
+  IFDEF(CONFIG_MTRACE, write_rb(memory_rb, "write memory[%d] = %d", addr, data));
   if (likely(in_pmem(addr))) {return pmem_write(addr, len, data);}
   IFDEF(CONFIG_DEVICE, return write_device(addr, len, data));
   printf("write ");
   out_of_bound(addr);
 }
 
-void init_img(const char *img_file) {
+void init_mem(const char *img_file) {
   FILE *fp = fopen(img_file, "rb");
   Assert(fp, "Can not open '%s'", img_file);
 

@@ -10,6 +10,8 @@ void init_cpu(int argc, char **argv);
 
 void sim_start(uint64_t n);
 
+void sim_exit();
+
 int is_exit_status_bad();
 
 void assert_fail_msg();

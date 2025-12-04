@@ -38,5 +38,6 @@ void write_device(paddr_t addr, int len, word_t data);
 void init_serial();
 void init_timer();
 void init_deivce();
+void delete_device();
 
 #endif //NPC_DEVICE_H

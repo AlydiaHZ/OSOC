@@ -108,7 +108,7 @@ static void statistic() {
 
 void assert_fail_msg() {
   isa_reg_display();
-  IFDEF(CONFIG_ITRACE,print_rb(inst_rb));
+  IFDEF(CONFIG_ITRACE, print_rb(inst_rb));
   statistic();
 }
 

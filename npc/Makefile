@@ -6,6 +6,7 @@ BUILD_DIR = ./build
 OBJ_DIR = $(BUILD_DIR)/obj_dir
 BIN = $(BUILD_DIR)/$(TOPNAME)
 INC_PATH += $(NPC_HOME)/include
+INC_PATH += $(NPC_HOME)/tools/capstone/repo/include
 $(shell mkdir -p $(BUILD_DIR))
 $(shell mkdir -p $(BUILD_DIR)/logs)
 $(shell touch $(BUILD_DIR)/logs/npc-log.txt)
@@ -24,11 +25,11 @@ VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += -output-split 15000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
-IMG ?= $(abspath ./resource/add.bin)
+IMG ?= $(abspath ./resource/test.bin)
+ELF ?= $(abspath ./resource/test.elf)
 LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
-#BIN_OPTIONS += -b
-BIN_OPTIONS += -i $(IMG)
-BIN_OPTIONS += -l $(LOG)
+BATCH ?= -b
+BIN_OPTIONS += $(BATCH) -i $(IMG) -l $(LOG) -e $(ELF)
 
 ifeq ($(CONFIG_NVBOARD), y)
 # rules for NVBoard

@@ -11,6 +11,9 @@ verilog:
 	$(call git_commit, "generate verilog")
 	mkdir -p $(BUILD_DIR)
 	./mill -i main.runMain $(MODULENAME)$(TOPNAME).$(TOPNAME)Elaborate
+	@echo "DataMemory.sv" >> $(BUILD_DIR)/npc/filelist.f
+	@echo "InstMemory.sv" >> $(BUILD_DIR)/npc/filelist.f
+	@echo "SystemInterface.sv" >> $(BUILD_DIR)/npc/filelist.f
 
 help:
 	./mill -i main.runMain Elaborate --help
