@@ -49,6 +49,8 @@ void init_difftest(char *ref_so_file) {
   ref_difftest_pccpy = reinterpret_cast<difftest_pccpy_t>(dlsym(handle, "difftest_pccpy"));
   assert(ref_difftest_pccpy);
 
+  Log("Differential testing: %s", ANSI_FMT("ON", ANSI_FG_GREEN));
+
   ref_difftest_init(0);
   ref_difftest_pccpy(&pc, DIFFTEST_TO_REF);
   ref_difftest_memcpy(RESET_VECTOR, guest_to_host(RESET_VECTOR), img_size, DIFFTEST_TO_REF);
