@@ -1,4 +1,4 @@
-package npc.io
+package npc.core.module
 
 import chisel3._
 import chisel3.util._

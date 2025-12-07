@@ -3,8 +3,7 @@ module top(
   input         clock,
                 reset,
   output [31:0] io_pc,
-                io_inst,
-  output        io_illegal
+                io_inst
 );
 
   wire [31:0] _LSU_out_memData;
@@ -100,7 +99,6 @@ module top(
     .out_aluOut        (_EXU_out_aluOut),
     .out_pcSel         (_EXU_out_pcSel),
     .out_pcTarget      (_EXU_out_pcTarget),
-    .out_illegal       (io_illegal),
     .out_mem_memAddr   (_EXU_out_mem_memAddr),
     .out_mem_memData   (_EXU_out_mem_memData),
     .out_mem_memLen    (_EXU_out_mem_memLen),

@@ -1,7 +1,7 @@
-package npc.core.modules
+package npc.core.pipelines
 
 import chisel3._
-import npc.io.InstMemory
+import npc.core.module.InstMemory
 import npc.utils.config
 
 class IFUInput extends Bundle {

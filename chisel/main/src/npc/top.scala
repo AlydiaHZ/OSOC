@@ -1,8 +1,8 @@
 package npc
 
 import chisel3._
-import npc.core.modules._
-import npc.core.regfile._
+import npc.core.pipelines._
+import npc.core.module._
 import npc.utils._
 
 class top extends Module {
@@ -10,7 +10,6 @@ class top extends Module {
   val io = IO(new Bundle {
     val pc      = Output(UInt(32.W))
     val inst    = Output(UInt(32.W))
-    val illegal = Output(Bool())
   })
 
   // pc 模块
@@ -51,5 +50,4 @@ class top extends Module {
   // 顶层输出模块
   io.pc      := pc
   io.inst    := IFU.out.rdata
-  io.illegal := EXU.out.illegal
 }

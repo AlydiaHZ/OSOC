@@ -1,4 +1,4 @@
-package npc.core.regfile
+package npc.core.module
 
 import chisel3._
 import chisel3.util._

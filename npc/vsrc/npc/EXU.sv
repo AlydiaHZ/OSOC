@@ -20,8 +20,7 @@ module EXU(
   output [31:0] out_aluOut,
   output        out_pcSel,
   output [31:0] out_pcTarget,
-  output        out_illegal,
-  output [31:0] out_mem_memAddr,
+                out_mem_memAddr,
                 out_mem_memData,
   output [1:0]  out_mem_memLen,
   output        out_mem_memSign,
@@ -29,69 +28,68 @@ module EXU(
                 out_mem_memRead
 );
 
-  wire [31:0] opA = in_flags_isAuipc ? in_pc : in_reg_src1R;
+  wire        _GEN = in_flags_isJalr | in_flags_isJal;
+  wire [31:0] opA =
+    in_flags_isAuipc | _GEN ? in_pc : in_flags_isLui ? 32'h0 : in_reg_src1R;
+  wire        _GEN_0 = in_flags_isAuipc | in_flags_isLui;
   wire [31:0] opB =
-    in_flags_isOP_IMM | in_flags_isLoad | in_flags_isJalr | in_flags_isAuipc
-      ? in_imm
-      : in_reg_src2R;
-  wire [31:0] _GEN = in_flags_isAuipc ? in_pc + in_imm : in_flags_isLui ? in_imm : 32'h0;
-  wire        _GEN_0 = in_flags_aluOp[2:0] == 3'h0;
-  wire        _GEN_1 = in_flags_aluOp[9:3] == 7'h20;
-  wire        _GEN_2 = in_flags_aluOp[9:3] == 7'h0;
-  wire        _GEN_3 = in_flags_aluOp[2:0] == 3'h1;
-  wire [62:0] _GEN_4 = {31'h0, opA};
-  wire [62:0] _GEN_5 = {58'h0, opB[4:0]};
+    in_flags_isOP_IMM | in_flags_isLoad | _GEN_0 ? in_imm : _GEN ? 32'h4 : in_reg_src2R;
+  wire [3:0]  _GEN_1 = {~_GEN_0, 3'h0};
+  wire        _GEN_2 = in_flags_aluOp[2:0] == 3'h0;
+  wire        _GEN_3 = in_flags_aluOp[9:3] == 7'h20;
+  wire        _GEN_4 = in_flags_aluOp[9:3] == 7'h0;
+  wire        _GEN_5 = in_flags_aluOp[2:0] == 3'h1;
   wire        _GEN_6 = in_flags_aluOp[2:0] == 3'h2;
-  wire [31:0] _GEN_7 = {27'h0, opB[4:0]};
-  reg  [31:0] casez_tmp;
-  wire [62:0] _aluRes_T_10 = _GEN_4 << _GEN_5;
+  wire        _GEN_7 = _GEN_4 | _GEN_3;
+  wire        _GEN_8 =
+    ~_GEN_5
+    & (_GEN_6 | ~(in_flags_aluOp[2:0] == 3'h3 | in_flags_aluOp[2:0] == 3'h4)
+       & in_flags_aluOp[2:0] == 3'h5 & ~_GEN_4 & _GEN_3);
+  reg  [3:0]  casez_tmp;
   always_comb begin
     casez (in_flags_aluOp[2:0])
       3'b000:
-        casez_tmp = _GEN_1 ? opA - opB : _GEN_2 ? opA + opB : _GEN;
+        casez_tmp = _GEN_3 ? 4'h1 : {~(_GEN_4 | _GEN_0), 3'h0};
       3'b001:
-        casez_tmp = _aluRes_T_10[31:0];
+        casez_tmp = 4'h2;
       3'b010:
-        casez_tmp = {31'h0, $signed(opA) < $signed(opB)};
+        casez_tmp = 4'h3;
       3'b011:
-        casez_tmp = {31'h0, opA < opB};
+        casez_tmp = 4'h3;
       3'b100:
-        casez_tmp = opA ^ opB;
+        casez_tmp = 4'h4;
       3'b101:
-        casez_tmp =
-          _GEN_2 ? opA >> _GEN_7 : _GEN_1 ? $signed($signed(opA) >>> _GEN_7) : _GEN;
+        casez_tmp = _GEN_7 ? 4'h5 : _GEN_1;
       3'b110:
-        casez_tmp = opA | opB;
+        casez_tmp = 4'h6;
       default:
-        casez_tmp = opA & opB;
+        casez_tmp = 4'h7;
     endcase
   end // always_comb
-  wire [31:0] _GEN_8 = in_flags_isOP ? casez_tmp : _GEN;
-  reg  [31:0] casez_tmp_0;
-  wire [62:0] _aluRes_T_23 = _GEN_4 << _GEN_5;
+  wire [3:0]  _GEN_9 = in_flags_isOP ? casez_tmp : _GEN_1;
+  reg  [3:0]  casez_tmp_0;
   always_comb begin
     casez (in_flags_aluOp[2:0])
       3'b000:
-        casez_tmp_0 = opA + opB;
+        casez_tmp_0 = 4'h0;
       3'b001:
-        casez_tmp_0 = _aluRes_T_23[31:0];
+        casez_tmp_0 = 4'h2;
       3'b010:
-        casez_tmp_0 = {31'h0, $signed(opA) < $signed(opB)};
+        casez_tmp_0 = 4'h3;
       3'b011:
-        casez_tmp_0 = {31'h0, opA < opB};
+        casez_tmp_0 = 4'h3;
       3'b100:
-        casez_tmp_0 = opA ^ opB;
+        casez_tmp_0 = 4'h4;
       3'b101:
-        casez_tmp_0 =
-          _GEN_2 ? opA >> _GEN_7 : _GEN_1 ? $signed($signed(opA) >>> _GEN_7) : _GEN_8;
+        casez_tmp_0 = _GEN_7 ? 4'h5 : _GEN_9;
       3'b110:
-        casez_tmp_0 = opA | opB;
+        casez_tmp_0 = 4'h6;
       default:
-        casez_tmp_0 = opA & opB;
+        casez_tmp_0 = 4'h7;
     endcase
   end // always_comb
   reg         casez_tmp_1;
-  wire        _GEN_9 = (&in_flags_brType) & opA >= opB;
+  wire        _GEN_10 = (&in_flags_brType) & opA >= opB;
   always_comb begin
     casez (in_flags_brType)
       3'b000:
@@ -99,9 +97,9 @@ module EXU(
       3'b001:
         casez_tmp_1 = opA != opB;
       3'b010:
-        casez_tmp_1 = _GEN_9;
+        casez_tmp_1 = _GEN_10;
       3'b011:
-        casez_tmp_1 = _GEN_9;
+        casez_tmp_1 = _GEN_10;
       3'b100:
         casez_tmp_1 = $signed(opA) < $signed(opB);
       3'b101:
@@ -109,12 +107,12 @@ module EXU(
       3'b110:
         casez_tmp_1 = opA < opB;
       default:
-        casez_tmp_1 = _GEN_9;
+        casez_tmp_1 = _GEN_10;
     endcase
   end // always_comb
   wire [31:0] _brTarget_T_2 = in_reg_src1R + in_imm;
-  wire [1:0]  _GEN_10 =
-    ~in_flags_isStore | _GEN_0 ? 2'h0 : _GEN_3 ? 2'h1 : {_GEN_6, 1'h0};
+  wire [1:0]  _GEN_11 =
+    ~in_flags_isStore | _GEN_2 ? 2'h0 : _GEN_5 ? 2'h1 : {_GEN_6, 1'h0};
   reg  [1:0]  casez_tmp_2;
   always_comb begin
     casez (in_flags_aluOp[2:0])
@@ -125,37 +123,38 @@ module EXU(
       3'b010:
         casez_tmp_2 = 2'h2;
       3'b011:
-        casez_tmp_2 = _GEN_10;
+        casez_tmp_2 = _GEN_11;
       3'b100:
         casez_tmp_2 = 2'h0;
       3'b101:
         casez_tmp_2 = 2'h1;
       3'b110:
-        casez_tmp_2 = _GEN_10;
+        casez_tmp_2 = _GEN_11;
       default:
-        casez_tmp_2 = _GEN_10;
+        casez_tmp_2 = _GEN_11;
     endcase
   end // always_comb
+  ALU alu (
+    .in_opA      (opA),
+    .in_opB      (opB),
+    .in_aluOp    (_GEN ? 4'h0 : in_flags_isOP_IMM ? casez_tmp_0 : _GEN_9),
+    .in_isSigned
+      (in_flags_isOP_IMM & (_GEN_2 | _GEN_8) | in_flags_isOP
+       & (_GEN_2 ? _GEN_3 | _GEN_4 : _GEN_8)),
+    .out_aluRes  (out_aluOut)
+  );
   SystemInterface system (
     .in (in_flags_isSystem & in_inst == 32'h100073)
   );
-  assign out_aluOut =
-    in_flags_isJal
-      ? in_pc + 32'h4
-      : in_flags_isJalr ? in_pc + 32'h4 : in_flags_isOP_IMM ? casez_tmp_0 : _GEN_8;
-  assign out_pcSel = in_flags_isJal | in_flags_isJalr | in_flags_isBranch & casez_tmp_1;
+  assign out_pcSel = _GEN | in_flags_isBranch & casez_tmp_1;
   assign out_pcTarget =
     in_flags_isJal
       ? in_pc + in_imm
       : in_flags_isJalr ? {_brTarget_T_2[31:1], 1'h0} : in_pc + in_imm;
-  assign out_illegal =
-    ~(in_flags_isLoad | in_flags_isStore | in_flags_isBranch | in_flags_isJal
-      | in_flags_isJalr | in_flags_isAuipc | in_flags_isLui | in_flags_isOP_IMM
-      | in_flags_isOP | in_flags_isSystem);
   assign out_mem_memAddr = in_reg_src1R + in_imm;
   assign out_mem_memData = in_reg_src2R;
-  assign out_mem_memLen = in_flags_isLoad ? casez_tmp_2 : _GEN_10;
-  assign out_mem_memSign = in_flags_isLoad & (_GEN_0 | _GEN_3 | _GEN_6);
+  assign out_mem_memLen = in_flags_isLoad ? casez_tmp_2 : _GEN_11;
+  assign out_mem_memSign = in_flags_isLoad & (_GEN_2 | _GEN_5 | _GEN_6);
   assign out_mem_memWrite = in_flags_isStore;
   assign out_mem_memRead = in_flags_isLoad;
 endmodule

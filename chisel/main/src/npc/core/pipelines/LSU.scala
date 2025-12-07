@@ -1,9 +1,9 @@
-package npc.core.modules
+package npc.core.pipelines
 
 import chisel3._
 import chisel3.util._
 import chisel3.util.MuxLookup
-import npc.io.DataMemory
+import npc.core.module.DataMemory
 import npc.utils.config
 
 class LSUOutput extends Bundle {
