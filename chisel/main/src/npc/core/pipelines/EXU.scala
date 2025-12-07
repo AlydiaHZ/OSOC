@@ -77,14 +77,17 @@ class EXU extends Module {
   alu.in.aluOp    := aluOp
   alu.in.isSigned := aluSigned
   aluRes          := alu.out.aluRes
-
   when(flags.isLui || flags.isAuipc) { aluOp := ADD; } // lui
-  when(flags.isOP) {
+  when(flags.isOP || flags.isOP_IMM) {
     switch(funct3) {
       is("b000".U) {
-        switch(funct7) {
-          is("b0100000".U) { aluOp := SUB; aluSigned := true.B; } // sub
-          is("b0000000".U) { aluOp := ADD; aluSigned := true.B; } // add
+        when(flags.isOP_IMM) {
+          aluOp := ADD; aluSigned := true.B // addi
+        } otherwise   {
+          switch(funct7) {
+            is("b0100000".U) { aluOp := SUB; aluSigned := true.B; } // sub
+            is("b0000000".U) { aluOp := ADD; aluSigned := true.B; } // add
+          }
         }
       }
       is("b001".U) { aluOp := LL; } // sll
@@ -102,24 +105,6 @@ class EXU extends Module {
     }
   }
 
-  when(flags.isOP_IMM) {
-    switch(funct3) {
-      is("b000".U) { aluOp := ADD; aluSigned := true.B; } // addi
-      is("b001".U) { aluOp := LL; } // slli
-      is("b010".U) { aluOp := LT; aluSigned := true.B; } // slti
-      is("b011".U) { aluOp := LT; } // sltiu
-      is("b100".U) { aluOp := XOR; } // xori
-      is("b101".U) {
-        when(funct7 === "b0000000".U) {
-          aluOp := RL; // srli
-        }.elsewhen(funct7 === "b0100000".U) {
-          aluOp := RL; aluSigned := true.B; // srai
-        }
-      }
-      is("b110".U) { aluOp := OR; } // ori
-      is("b111".U) { aluOp := AND; } // andi
-    }
-  }
   // 分支
   val brTaken = WireDefault(false.B)
   when(flags.isBranch) {

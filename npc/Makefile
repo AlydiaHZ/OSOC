@@ -14,7 +14,6 @@ $(shell touch $(BUILD_DIR)/logs/npc-log.txt)
 include .config
 
 VERILATOR = verilator
-VERILATOR_COVERAGE = verilator_coverage
 
 VERILATOR_CFLAGS += -MMD
 VERILATOR_CFLAGS += --build
@@ -22,14 +21,15 @@ VERILATOR_CFLAGS += -cc
 VERILATOR_CFLAGS += -O3
 VERILATOR_CFLAGS += --x-initial fast
 VERILATOR_CFLAGS += --noassert
-VERILATOR_CFLAGS += -output-split 15000
+VERILATOR_CFLAGS += -output-split 5000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
-IMG ?= $(abspath ./resource/test.bin)
-ELF ?= $(abspath ./resource/test.elf)
+DATA ?= ref
+IMG ?= $(abspath ./resource/$(DATA).bin)
+ELF ?= $(abspath ./resource/$(DATA).elf)
 DIF ?= $(NEMU_HOME)/build/riscv32-nemu-interpreter-so
 LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
-#BATCH ?= -b
+BATCH ?= -b
 BIN_OPTIONS += $(BATCH) -i $(IMG) -l $(LOG) -e $(ELF) -d $(DIF)
 
 ifeq ($(CONFIG_NVBOARD), y)

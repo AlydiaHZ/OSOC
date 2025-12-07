@@ -17,7 +17,7 @@ class top extends Module {
 
   // 取指模块  IFU
   val IFU = Module(new IFU)
-  IFU.in.raddr <> pc
+  IFU.in.raddr := pc
   IFU.in.reset := reset.asBool
 
   // 译指模块  IDU
