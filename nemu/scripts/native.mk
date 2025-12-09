@@ -28,9 +28,9 @@ override ARGS ?= --log=$(BUILD_DIR)/nemu-log.txt
 override ARGS += $(ARGS_DIFF)
 
 # Command to execute NEMU
-IMG ?=
-ELF ?=
-NEMU_EXEC := $(BINARY) $(ARGS) -b --elf=$(ELF) $(IMG)
+IMG ?= /home/parallels/ysyx-workbench/am-kernels/tests/am-tests/build/amtest-riscv32-nemu.bin
+ELF ?= /home/parallels/ysyx-workbench/am-kernels/tests/am-tests/build/amtest-riscv32-nemu.elf
+NEMU_EXEC := $(BINARY) $(ARGS) --elf=$(ELF) $(IMG)
 
 run-env: $(BINARY) $(DIFF_REF_SO)
 

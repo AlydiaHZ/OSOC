@@ -23,7 +23,6 @@ static void out_of_bound(paddr_t addr) {
 
 uint32_t paddr_fetch(paddr_t addr, int len) {
   if (likely(in_pmem(addr))) return pmem_read(addr, len);
-  printf("fetch ");
   out_of_bound(addr);
   return 0;
 }

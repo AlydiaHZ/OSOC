@@ -19,8 +19,13 @@ word_t isa_raise_intr(word_t NO, vaddr_t epc) {
   /* TODO: Trigger an interrupt/exception with ``NO''.
    * Then return the address of the interrupt/exception vector.
    */
-
-  return 0;
+  //  1.将当前PC值保存到mepc寄存器
+  cpu.csr[MEPC] = epc;
+  //  2.在mcause寄存器中设置异常号
+  cpu.csr[MCAUSE] = 0x0000000b;
+  cpu.csr[MSTATUS] = 0x1800;
+  //  3.从mtvec寄存器中取出异常入口地址, 跳转到异常入口地址
+  return cpu.csr[MTVEC];
 }
 
 word_t isa_query_intr() {
