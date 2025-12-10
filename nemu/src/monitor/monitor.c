@@ -15,6 +15,7 @@
 
 #include <isa.h>
 #include <memory/paddr.h>
+#include <utils.h>
 
 void init_rand();
 
@@ -116,6 +117,9 @@ void init_monitor(int argc, char *argv[]) {
 
   /* Ring buffer */
   IFDEF(CONFIG_ITRACE, inst_rb = init_rb(CONFIG_ITRACE_RINGBUF_LINES, "instruction"));
+
+  /* Exception trace */
+  IFDEF(CONFIG_ETRACE, exce_rb = init_rb(CONFIG_ETRACE_RINGBUF_LINES, "exception"));
 
   /* Function trace */
   IFDEF(CONFIG_FTRACE, init_readelf(elf_file));

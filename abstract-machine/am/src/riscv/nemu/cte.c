@@ -2,9 +2,9 @@
 #include <riscv/riscv.h>
 #include <klib.h>
 
-static Context* (*user_handler)(Event, Context*) = NULL;
+static Context *(*user_handler)(Event, Context *) = NULL;
 
-Context* __am_irq_handle(Context *c) {
+Context *__am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
     switch (c->mcause) {
@@ -12,10 +12,13 @@ Context* __am_irq_handle(Context *c) {
         if (c->GPR1 == -1) ev.event = EVENT_YIELD;
         break;
       }
-      default: ev.event = EVENT_ERROR; break;
+      default:
+        ev.event = EVENT_ERROR;
+        break;
     }
     c = user_handler(ev, c);
     assert(c != NULL);
+    c->mepc += 4;
   }
 
   return c;
@@ -23,7 +26,7 @@ Context* __am_irq_handle(Context *c) {
 
 extern void __am_asm_trap(void);
 
-bool cte_init(Context*(*handler)(Event, Context*)) {
+bool cte_init(Context *(*handler)(Event, Context *)) {
   // initialize exception entry
   asm volatile("csrw mtvec, %0" : : "r"(__am_asm_trap));
 
@@ -34,7 +37,19 @@ bool cte_init(Context*(*handler)(Event, Context*)) {
 }
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  return NULL;
+  uintptr_t context_addr = (uintptr_t) (kstack.end - sizeof(Context));
+
+  context_addr &= 0xFFFFFFF0;
+
+  Context *c = (Context *) context_addr;
+
+  c->mcause = 0x0000000b;
+  c->mstatus = 0x1800;
+  c->mepc = (uintptr_t) entry - 4;
+
+  c->a0 = (uintptr_t) arg;
+
+  return c;
 }
 
 void yield() {

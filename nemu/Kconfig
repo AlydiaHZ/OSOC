@@ -174,6 +174,16 @@ config FTRACE_LINES
   int "Function stack max lines"
   default 20
 
+config ETRACE
+  depends on TRACE
+  bool "Enable exception tracer"
+  default y
+
+config ETRACE_LINES
+  depends on ETRACE
+  int "Exception stack max lines"
+  default 20
+
 config ITRACE
   depends on TRACE && TARGET_NATIVE_ELF && ENGINE_INTERPRETER
   bool "Enable instruction tracer"
