@@ -22,7 +22,7 @@ Context *__am_irq_handle(Context *c) {
     assert(c != NULL);
     switch (c->mcause) {
       case EXC_ENV_CALL_FROM_M: {
-          c->mepc += 4; // 根据异常类型 +4
+        c->mepc += 4; // 根据异常类型 +4
         break;
       }
     }
@@ -44,7 +44,7 @@ bool cte_init(Context *(*handler)(Event, Context *)) {
 }
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  uintptr_t context_addr = (uintptr_t)(kstack.end - sizeof(Context));
+  uintptr_t context_addr = (uintptr_t)(kstack.end - sizeof(Context)) & ~(sizeof(uintptr_r) - 1);
 
   Context *c = (Context *) context_addr;
 
