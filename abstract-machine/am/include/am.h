@@ -31,6 +31,25 @@ typedef struct {
   const char *msg;
 } Event;
 
+enum {
+  EXC_INSTR_ADDR_MISALIGNED = 0,
+  EXC_INSTR_ACCESS_FAULT = 1,
+  EXC_ILLEGAL_INSTRUCTION = 2,
+  EXC_BREAKPOINT = 3,
+  EXC_LOAD_ADDR_MISALIGNED = 4,
+  EXC_LOAD_ACCESS_FAULT = 5,
+  EXC_STORE_AMO_ADDR_MISALIGNED = 6,
+  EXC_STORE_AMO_ACCESS_FAULT = 7,
+  EXC_ENV_CALL_FROM_U = 8,
+  EXC_ENV_CALL_FROM_S = 9,
+  EXC_RESERVED_10 = 10,
+  EXC_ENV_CALL_FROM_M = 11,
+  EXC_INSTR_PAGE_FAULT = 12,
+  EXC_LOAD_PAGE_FAULT = 13,
+  EXC_RESERVED_14 = 14,
+  EXC_STORE_AMO_PAGE_FAULT = 15,
+};
+
 // A protected address space with user memory @area
 // and arch-dependent @ptr
 typedef struct {

@@ -44,7 +44,7 @@ bool cte_init(Context *(*handler)(Event, Context *)) {
 }
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  uintptr_t context_addr = (uintptr_t)(kstack.end - sizeof(Context)) & ~(sizeof(uintptr_r) - 1);
+  uintptr_t context_addr = (uintptr_t)(kstack.end - sizeof(Context)) & ~(sizeof(uintptr_t) - 1);
 
   Context *c = (Context *) context_addr;
 
