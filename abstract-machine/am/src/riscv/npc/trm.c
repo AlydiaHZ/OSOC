@@ -1,7 +1,9 @@
 #include <am.h>
 #include <npc.h>
+#include <klib.h>
 
 extern char _heap_start;
+
 int main(const char *args);
 
 extern char _pmem_start;
@@ -22,6 +24,17 @@ void halt(int code) {
 }
 
 void _trm_init() {
+  uint32_t mvendorid, marchid;
+
+  asm volatile("csrr %0, mvendorid" : "=r"(mvendorid)::);
+  asm volatile("csrr %0, marchid" : "=r"(marchid)::);
+
+  printf("Hello %c%c%c%c_%d\n",
+         (mvendorid >> 24) & 0xff,
+         (mvendorid >> 16) & 0xff,
+         (mvendorid >> 8) & 0xff,
+         (mvendorid >> 0) & 0xff,
+         marchid);
   int ret = main(mainargs);
   halt(ret);
 }

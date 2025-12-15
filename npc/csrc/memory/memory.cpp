@@ -16,8 +16,12 @@ static uint32_t pmem_read(paddr_t addr, int len) {
 
 static void pmem_write(paddr_t addr, int len, word_t data) {host_write(guest_to_host(addr), len, data);}
 
+extern RingBuf *inst_rb;
+
 static void out_of_bound(paddr_t addr) {
   printf(ANSI_FG_RED "address = " FMT_PADDR " is out of bound of pmem [" FMT_PADDR ", " FMT_PADDR "]" ANSI_NONE "\n", addr, PMEM_LEFT, PMEM_RIGHT);
+  IFDEF(CONFIG_ITRACE, print_rb(inst_rb));
+  IFDEF(CONFIG_FTRACE, print_func_stack());
   assert(0);
 }
 

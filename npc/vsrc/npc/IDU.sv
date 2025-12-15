@@ -25,6 +25,7 @@ module IDU(
   wire _flags_isJalr_output = in_rdata[6:2] == 5'h19;
   wire _flags_isJal_output = in_rdata[6:2] == 5'h1B;
   wire _flags_isOP_IMM_output = in_rdata[6:2] == 5'h4;
+  wire _flags_isSystem_output = in_rdata[6:2] == 5'h1C;
   wire _flags_isAuipc_output = in_rdata[6:2] == 5'h5;
   wire _flags_isLui_output = in_rdata[6:2] == 5'hD;
   assign out_rs1 = in_rdata[19:15];
@@ -32,6 +33,7 @@ module IDU(
   assign out_rd = in_rdata[11:7];
   assign out_imm =
     _flags_isLoad_output | _flags_isOP_IMM_output | _flags_isJalr_output
+    | _flags_isSystem_output
       ? {{20{in_rdata[31]}}, in_rdata[31:20]}
       : _flags_isStore_output
           ? {{20{in_rdata[31]}}, in_rdata[31:25], in_rdata[11:7]}
@@ -57,6 +59,6 @@ module IDU(
   assign flags_isLui = _flags_isLui_output;
   assign flags_isOP_IMM = _flags_isOP_IMM_output;
   assign flags_isOP = in_rdata[6:2] == 5'hC;
-  assign flags_isSystem = in_rdata[6:2] == 5'h1C;
+  assign flags_isSystem = _flags_isSystem_output;
 endmodule
 

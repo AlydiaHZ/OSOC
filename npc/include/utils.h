@@ -122,5 +122,7 @@ void push_func_stack(paddr_t pc, paddr_t dnpc);
 
 void pop_func_stack(paddr_t pc, paddr_t dnpc);
 
+void print_func_stack();
+
 #endif
 

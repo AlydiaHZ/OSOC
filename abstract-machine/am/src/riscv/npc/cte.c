@@ -8,11 +8,24 @@ Context* __am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
     switch (c->mcause) {
-      default: ev.event = EVENT_ERROR; break;
+      case EXC_ENV_CALL_FROM_M: {
+        if (c->GPR1 == -1) {
+          ev.event = EVENT_YIELD;
+        }
+        break;
+      }
+      default:
+        ev.event = EVENT_ERROR;
+        break;
     }
-
     c = user_handler(ev, c);
     assert(c != NULL);
+    switch (c->mcause) {
+      case EXC_ENV_CALL_FROM_M: {
+        c->mepc += 4; // 根据异常类型 +4
+        break;
+      }
+    }
   }
 
   return c;
@@ -31,7 +44,16 @@ bool cte_init(Context*(*handler)(Event, Context*)) {
 }
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  return NULL;
+  uintptr_t context_addr = (uintptr_t)(kstack.end - sizeof(Context)) & ~(sizeof(uintptr_t) - 1);
+
+  Context *c = (Context *) context_addr;
+
+  c->mcause = EXC_ENV_CALL_FROM_M;
+  c->mstatus = 0x1800;
+  c->mepc = (uintptr_t) entry - 4;
+  c->a0 = (uintptr_t) arg;
+
+  return c;
 }
 
 void yield() {

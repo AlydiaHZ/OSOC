@@ -2,6 +2,7 @@
 #include <common.h>
 #include <memory/paddr.h>
 #include <readline/readline.h>
+#include <register/register.h>
 #include <readline/history.h>
 #include <utils.h>
 #include <sdb/sdb.h>
@@ -21,6 +22,19 @@ static int cmd_q(char *args) {
 static int cmd_si(char *args) {
   int steps = args ? strtoul(args, NULL, 0) : 1;
   sim_start(steps);
+  return 0;
+}
+
+static int cmd_info(char *args) {
+  if (!args) {
+    puts("Unknown argument, please enter [r/w]");
+  } else if (*args == 'r') {
+    reg_display();
+  } else if (*args == 'w') {
+    info_wp();
+  } else {
+    puts("Unknown argument, please enter [r/w]");
+  }
   return 0;
 }
 
@@ -92,7 +106,8 @@ struct {
   {"si", cmd_si},
   {"x", cmd_x},
   {"w", cmd_w},
-  {"d", cmd_d}
+  {"d", cmd_d},
+  {"info", cmd_info}
 };
 
 #define cmd_table_len ARRLEN(cmd_table)

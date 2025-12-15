@@ -24,12 +24,12 @@ VERILATOR_CFLAGS += --noassert
 VERILATOR_CFLAGS += -output-split 5000
 VERILATOR_CFLAGS += $(if $(CONFIG_TRACE_WAVE),--trace-fst)
 
-DATA ?= ref
+DATA ?= test
 IMG ?= $(abspath ./resource/$(DATA).bin)
 ELF ?= $(abspath ./resource/$(DATA).elf)
-DIF ?= $(NEMU_HOME)/build/riscv32-nemu-interpreter-so
+DIF ?= $(NEMU_HOME)/resource/riscv32-nemu-interpreter-so
 LOG ?= $(abspath $(BUILD_DIR)/logs/npc-log.txt)
-BATCH ?= -b
+BATCH ?=
 BIN_OPTIONS += $(BATCH) -i $(IMG) -l $(LOG) -e $(ELF) -d $(DIF)
 
 ifeq ($(CONFIG_NVBOARD), y)

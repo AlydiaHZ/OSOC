@@ -79,6 +79,8 @@ module top(
     .out_src2R (_gpr_out_src2R)
   );
   EXU EXU (
+    .clock             (clock),
+    .reset             (reset),
     .in_flags_aluOp    (_IDU_flags_aluOp),
     .in_flags_brType   (_IDU_flags_brType),
     .in_flags_isLoad   (_IDU_flags_isLoad),

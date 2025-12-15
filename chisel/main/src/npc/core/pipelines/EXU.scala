@@ -6,6 +6,7 @@ import npc.core.module.SystemInterface
 import npc.core.module._
 import npc.utils.AluOp
 import npc.utils.AluOp._
+import npc.utils.CSRNum._
 
 class EXUInput extends Bundle {
   val flags = Flipped(new IDUFlags)
@@ -47,21 +48,27 @@ class EXU extends Module {
   val opA = Wire(UInt(32.W))
   val opB = Wire(UInt(32.W))
 
-  opA := MuxCase(src1R, Seq(
-    flags.isAuipc  -> in.pc,
-    flags.isJalr   -> in.pc,
-    flags.isJal    -> in.pc,
-    flags.isLui    -> 0.U
-  ))
+  opA := MuxCase(
+    src1R,
+    Seq(
+      flags.isAuipc -> in.pc,
+      flags.isJalr  -> in.pc,
+      flags.isJal   -> in.pc,
+      flags.isLui   -> 0.U
+    )
+  )
 
-  opB := MuxCase(src2R, Seq(
-    flags.isOP_IMM -> imm,
-    flags.isLoad   -> imm,
-    flags.isAuipc  -> imm,
-    flags.isLui    -> imm,
-    flags.isJal    -> 4.U,
-    flags.isJalr   -> 4.U
-  ))
+  opB := MuxCase(
+    src2R,
+    Seq(
+      flags.isOP_IMM -> imm,
+      flags.isLoad   -> imm,
+      flags.isAuipc  -> imm,
+      flags.isLui    -> imm,
+      flags.isJal    -> 4.U,
+      flags.isJalr   -> 4.U
+    )
+  )
 
   val opA_s  = opA.asSInt
   val opB_s  = opB.asSInt
@@ -83,7 +90,7 @@ class EXU extends Module {
       is("b000".U) {
         when(flags.isOP_IMM) {
           aluOp := ADD; aluSigned := true.B // addi
-        } otherwise   {
+        }.otherwise {
           switch(funct7) {
             is("b0100000".U) { aluOp := SUB; aluSigned := true.B; } // sub
             is("b0000000".U) { aluOp := ADD; aluSigned := true.B; } // add
@@ -121,13 +128,13 @@ class EXU extends Module {
   // 跳转
   val brTarget = Wire(UInt(32.W))
   when(flags.isJal) {
-    brTaken   := true.B
-    brTarget  := in.pc + imm // jal
-    aluOp     := ADD
+    brTaken  := true.B
+    brTarget := in.pc + imm // jal
+    aluOp    := ADD
   }.elsewhen(flags.isJalr) {
-    brTaken   := true.B
-    brTarget  := (src1R + imm) & "hfffffffe".U // jalr
-    aluOp     := ADD
+    brTaken  := true.B
+    brTarget := (src1R + imm) & "hfffffffe".U // jalr
+    aluOp    := ADD
   }.otherwise {
     brTarget := in.pc + imm // BRANCH
   }
@@ -153,9 +160,52 @@ class EXU extends Module {
   }
 
   val system = Module(new SystemInterface)
-  system.io.in := false.B
+  system.io.in   := false.B
+  val csr    = Module(new CSRRegisterFile)
+  csr.in.wen     := false.B
+  csr.in.wdata   := 0.U(32.W)
+  csr.in.num     := 0.U(12.W)
+  csr.in.isEcall := false.B
+  csr.in.pc      := 0.U(32.W)
   when(flags.isSystem) {
-    when(in.inst === "h00100073".U) { system.io.in := true.B }
+    switch(funct3) {
+      is("b001".U) {
+        csr.in.wen   := true.B
+        csr.in.num   := imm
+        aluRes       := csr.out.rdata
+        csr.in.wdata := src1R
+      } // csrrw
+      is("b010".U) {
+        csr.in.wen   := in.inst(19, 15) =/= 0.U
+        csr.in.num   := imm
+        aluRes       := csr.out.rdata
+        csr.in.wdata := csr.out.rdata | src1R
+      } // csrrs
+      is("b011".U) {
+        csr.in.num   := imm
+        csr.in.wen   := in.inst(19, 15) =/= 0.U
+        aluRes       := csr.out.rdata
+        csr.in.wdata := csr.out.rdata & (~src1R).asUInt
+      } // csrrc
+      is("b000".U) {
+        switch(in.inst) {
+          is("h00100073".U) {
+            system.io.in := true.B
+          } // ebreak
+          is("h00000073".U) {
+            csr.in.isEcall := true.B
+            csr.in.pc      := in.pc
+            brTaken        := true.B
+            brTarget       := csr.out.mtvec
+          } // ecall
+          is("h30200073".U) {
+            csr.in.num := MEPC
+            brTaken    := true.B
+            brTarget   := csr.out.mepc
+          } // mret
+        }
+      }
+    }
   }
 
   out.aluOut   := aluRes

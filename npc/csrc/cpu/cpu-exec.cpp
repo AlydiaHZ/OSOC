@@ -37,15 +37,6 @@ void exec_once() {
   pc = top->io_pc;
   uint32_t inst = top->io_inst;
 
-  top->clock = 0;
-  top->eval();
-  top->clock = 1;
-  top->eval();
-
-  IFDEF(CONFIG_TRACE_WAVE, tfp->dump(timeCount++));
-  uint32_t new_pc = top->io_pc;
-  gpr = top->rootp->top__DOT__gpr__DOT__regFile_ext__DOT__Memory;
-
 #ifdef CONFIG_ITRACE
   char *p = logbuf;
   p += snprintf(p, sizeof (logbuf), FMT_WORD ": ", pc);
@@ -58,6 +49,15 @@ void exec_once() {
   log_write("%s\n", logbuf);
   if (single_print) puts(logbuf);
 #endif
+
+  top->clock = 0;
+  top->eval();
+  top->clock = 1;
+  top->eval();
+
+  IFDEF(CONFIG_TRACE_WAVE, tfp->dump(timeCount++));
+  uint32_t new_pc = top->io_pc;
+  gpr = top->rootp->top__DOT__gpr__DOT__regFile_ext__DOT__Memory;
 
 #ifdef CONFIG_FTRACE
   if((top->io_inst & 0x7F) == 0x6F || (top->io_inst & 0x7F) == 0x67) {
@@ -99,17 +99,12 @@ static void execute(uint64_t n) {
 static void statistic() {
   setlocale(LC_NUMERIC, "");
 #define NUMBERIC_FMT MUXDEF(CONFIG_TARGET_AM, "%", "%'") PRIu64
-  Log("host time spent = "
-  NUMBERIC_FMT
-  " us", g_timer);
-  Log("total guest instructions = "
-  NUMBERIC_FMT, g_nr_guest_inst);
+  Log("host time spent = " NUMBERIC_FMT " us", g_timer);
+  Log("total guest instructions = " NUMBERIC_FMT, g_nr_guest_inst);
   if (g_timer > 0)
-    Log("simulation frequency = "
-  NUMBERIC_FMT
-  " inst/s", g_nr_guest_inst * 1000000 / g_timer);
+    Log("simulation frequency = " NUMBERIC_FMT " inst/s", g_nr_guest_inst * 1000000 / g_timer);
   else
-  Log("Finish running in less than 1 us and can not calculate the simulation frequency");
+    Log("Finish running in less than 1 us and can not calculate the simulation frequency");
   reg_display();
 }
 

@@ -234,6 +234,14 @@ void pop_func_stack(paddr_t pc, paddr_t dnpc) {
   func_stack->top--;
 }
 
+void print_func_stack() {
+//  printf("-------------- function stack  --------------\n");
+
+  for(int i = 0; i < func_stack->top; i++) {
+//    printf("%s\n", get_function_symbol(func_stack->data[i].dnpc));
+  }
+}
+
 #else
 
 void push_func_stack(paddr_t pc, paddr_t dnpc) {

@@ -26,3 +26,14 @@ object brOption extends ChiselEnum {
   val BLTU = "b110".U //  <  bltu
   val BGEU = "b111".U //  >= bgeU
 }
+
+object CSRNum extends ChiselEnum {
+  val MSTATUS   = "h300".U
+  val MTVEC     = "h305".U
+  val MEPC      = "h341".U
+  val MCAUSE    = "h342".U
+  val MCYCLE    = "hb00".U
+  val MCYCLEH   = "hb80".U
+  val MVENDORID = "hf11".U
+  val MARCHID   = "hf12".U
+}
